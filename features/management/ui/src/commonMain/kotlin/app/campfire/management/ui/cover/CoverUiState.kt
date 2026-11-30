@@ -58,6 +58,9 @@ sealed interface CoverSource {
   /** The sources the server finds covers best in, searched side by side */
   data object Best : CoverSource
 
+  /** Every source the server lists, searched side by side */
+  data object All : CoverSource
+
   data class Single(val provider: MatchProvider) : CoverSource
 }
 

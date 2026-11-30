@@ -103,6 +103,7 @@ import campfire.features.management.ui.generated.resources.cover_remove
 import campfire.features.management.ui.generated.resources.cover_results_failed
 import campfire.features.management.ui.generated.resources.cover_results_none
 import campfire.features.management.ui.generated.resources.cover_size_square
+import campfire.features.management.ui.generated.resources.cover_source_all
 import campfire.features.management.ui.generated.resources.cover_source_best
 import campfire.features.management.ui.generated.resources.cover_title
 import campfire.features.management.ui.generated.resources.cover_upload_needed
@@ -614,6 +615,7 @@ private fun SearchButton(
 @Composable
 private fun sourceName(source: CoverSource): String = when (source) {
   CoverSource.Best -> stringResource(Res.string.cover_source_best)
+  CoverSource.All -> stringResource(Res.string.cover_source_all)
   is CoverSource.Single -> source.provider.name
 }
 

@@ -13,6 +13,7 @@ import app.campfire.home.ui.media
 import app.campfire.home.ui.mediaMetadata
 import app.campfire.libraries.api.CoverUpdate
 import app.campfire.management.api.match.ImageSize
+import app.campfire.management.api.match.MatchProvider
 import app.campfire.management.ui.editor.BookDetailsDraft
 import app.campfire.management.ui.editor.StagedCover
 import app.campfire.management.ui.match.FakeCoverSizeReader
@@ -126,6 +127,54 @@ class CoverPresenterTest {
         FakeCoverRepository.Search("audible", "Children of Ruin", "Adrian Tchaikovsky"),
         FakeCoverRepository.Search("google", "Children of Ruin", "Adrian Tchaikovsky"),
       )
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun `all sources searches every source the server lists, in its order`() = runTest {
+    val iTunes = MatchProvider("itunes", "iTunes")
+    val custom = MatchProvider("custom-shelf", "My shelf")
+    sources.providersResult = Result.success(listOf(Audible, Google, iTunes, custom))
+    covers.covers["itunes"] = Result.success(listOf(ITunesCover))
+
+    presenter().test {
+      val ready = awaitReady()
+      assertThat(ready.sources.take(2)).containsExactly(CoverSource.Best, CoverSource.All)
+
+      ready.eventSink(CoverUiEvent.ChooseSource(CoverSource.All))
+      awaitState { it.source == CoverSource.All }.eventSink(CoverUiEvent.Search)
+      val found = awaitAllFound()
+
+      assertThat(found.results.map { it.provider }).containsExactly(Audible, Google, iTunes, custom)
+      assertThat(found.results[2].search).isEqualTo(CoverSearch.Found(listOf(ITunesCover)))
+      assertThat(covers.searches.map { it.provider }).containsExactlyInAnyOrder(
+        "audible",
+        "google",
+        "itunes",
+        "custom-shelf",
+      )
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun `all sources asks only a few at a time`() = runTest {
+    val listed = List(6) { MatchProvider("source-$it", "Source $it") }
+    sources.providersResult = Result.success(listed)
+    val gate = CompletableDeferred<Unit>()
+    listed.forEach { covers.gates[it.id] = gate }
+
+    presenter().test {
+      awaitReady().eventSink(CoverUiEvent.ChooseSource(CoverSource.All))
+      awaitState { it.source == CoverSource.All }.eventSink(CoverUiEvent.Search)
+      awaitState { state -> state.results.size == listed.size }
+      assertThat(covers.searches.size).isEqualTo(4)
+
+      gate.complete(Unit)
+
+      awaitAllFound()
+      assertThat(covers.searches.size).isEqualTo(listed.size)
       cancelAndIgnoreRemainingEvents()
     }
   }
@@ -350,5 +399,6 @@ class CoverPresenterTest {
     const val AudibleCover = "https://m.media-amazon.com/images/I/ruin.jpg"
     const val GoogleCover = "https://books.google.com/books/content?id=ruin"
     const val SharedCover = "https://covers.openlibrary.org/b/id/ruin.jpg"
+    const val ITunesCover = "https://is1-ssl.mzstatic.com/image/thumb/ruin.jpg"
   }
 }
