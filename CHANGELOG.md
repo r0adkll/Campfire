@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [iOS] Download audiobooks and podcast episodes to listen offline. Downloads carry on while Campfire is in the background, pick up where they left off when interrupted, and can wait for Wi-Fi
 - The build's commit next to the version in About and App updates, plus its date and message on Alpha builds; long-press to copy it for a bug report
 - A library switcher in the search bar on phones, foldables and tablets: tap it to pick a library, swipe up or down on it for the next or previous one, or long-press and slide onto one
+- An "All sources" option when searching for a book's cover, to search every source your server offers at once
 
 ### Changed
 

@@ -71,6 +71,7 @@ fun coverUiState(
   mode = mode,
   sources = listOf(
     CoverSource.Best,
+    CoverSource.All,
     CoverSource.Single(FakeMetadataMatchRepository.Audible),
     CoverSource.Single(FakeMetadataMatchRepository.Google),
   ),

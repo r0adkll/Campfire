@@ -69,6 +69,8 @@ class CoverPresenter(
     var sizes by rememberRetained { mutableStateOf(emptyMap<String, ImageSize>()) }
     val measured = rememberRetained { mutableSetOf<String>() }
     val sizeReads = rememberRetained { Semaphore(ConcurrentSizeReads) }
+    // A few sources at a time, so searching them all doesn't flood the server
+    val coverSearches = rememberRetained { Semaphore(ConcurrentCoverSearches) }
 
     val currentUrl = item?.media?.takeIf { it.coverPath != null }?.coverImageUrl
 
@@ -91,6 +93,7 @@ class CoverPresenter(
       searchJob?.cancel()
       val searching = when (chosen) {
         CoverSource.Best -> BestSources.mapNotNull { id -> providers.firstOrNull { it.id == id } }
+        CoverSource.All -> providers
         is CoverSource.Single -> listOf(chosen.provider)
       }
       results = searching.map { CoverResults(it, CoverSearch.Searching) }
@@ -99,7 +102,7 @@ class CoverPresenter(
       searchJob = scope.launch {
         searching.forEach { provider ->
           launch {
-            coverRepository.searchCovers(provider.id, terms.first, terms.second)
+            coverSearches.withPermit { coverRepository.searchCovers(provider.id, terms.first, terms.second) }
               .onSuccess { covers ->
                 searched(provider, CoverSearch.Found(covers))
                 covers.forEach(::measure)
@@ -111,7 +114,12 @@ class CoverPresenter(
           }
         }
       }
-      Analytics.send(ActionEvent("cover_item", "searched", (chosen as? CoverSource.Single)?.provider?.id ?: "best"))
+      val searchedSource = when (chosen) {
+        CoverSource.Best -> "best"
+        CoverSource.All -> "all"
+        is CoverSource.Single -> chosen.provider.id
+      }
+      Analytics.send(ActionEvent("cover_item", "searched", searchedSource))
     }
 
     fun loadBookImages(itemId: String) {
@@ -165,7 +173,11 @@ class CoverPresenter(
       currentSize = currentUrl?.let(sizes::get),
       staged = draft?.newCover,
       mode = mode,
-      sources = if (providers.isEmpty()) emptyList() else listOf(CoverSource.Best) + providers.map(CoverSource::Single),
+      sources = if (providers.isEmpty()) {
+        emptyList()
+      } else {
+        listOf(CoverSource.Best, CoverSource.All) + providers.map(CoverSource::Single)
+      },
       source = source,
       title = title,
       author = author,
@@ -255,3 +267,5 @@ private fun String.isWebAddress(): Boolean = startsWith("https://") || startsWit
 private val BestSources = listOf("audible", "google", "fantlab")
 
 private const val ConcurrentSizeReads = 4
+
+private const val ConcurrentCoverSearches = 4

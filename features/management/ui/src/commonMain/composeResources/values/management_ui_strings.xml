@@ -90,6 +90,7 @@
   <string name="cover_remove">Remove cover</string>
   <string name="cover_upload_needed">Searching for covers, or using one from an address, takes the upload permission</string>
   <string name="cover_source_best">Best results</string>
+  <string name="cover_source_all">All sources</string>
   <string name="cover_title">Title</string>
   <string name="cover_results_none">None found</string>
   <string name="cover_results_failed">Couldn't search</string>
