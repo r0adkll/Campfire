@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -62,6 +63,7 @@ import app.campfire.common.compose.layout.HideWorkspacePreview
 import app.campfire.common.compose.widgets.CampfireTopAppBar
 import app.campfire.common.compose.widgets.IconButtonTooltip
 import app.campfire.common.compose.widgets.adaptiveEnterAlwaysScrollBehavior
+import app.campfire.common.compose.widgets.coverAspectRatio
 import app.campfire.core.coroutines.LoadState
 import app.campfire.core.di.UserScope
 import app.campfire.management.api.screen.ItemEditorScreen
@@ -90,11 +92,15 @@ fun ItemEditorUi(
   state: ItemEditorUiState,
   modifier: Modifier = Modifier,
 ) {
-  ItemEditor(
-    state = state,
-    layout = EditorLayout.of(LocalWindowSizeClass.current),
-    modifier = modifier,
-  )
+  CompositionLocalProvider(
+    LocalEditorCoverAspectRatio provides coverAspectRatio(state.item.dataOrNull?.libraryId),
+  ) {
+    ItemEditor(
+      state = state,
+      layout = EditorLayout.of(LocalWindowSizeClass.current),
+      modifier = modifier,
+    )
+  }
 }
 
 @Composable

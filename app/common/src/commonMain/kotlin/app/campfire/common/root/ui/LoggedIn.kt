@@ -67,7 +67,9 @@ import app.campfire.common.compose.theme.CampfireTheme
 import app.campfire.common.compose.util.LocalThemeDispatcher
 import app.campfire.common.compose.util.ThemeDispatcher
 import app.campfire.common.compose.util.withDensity
+import app.campfire.common.compose.widgets.CoverAspectRatios
 import app.campfire.common.compose.widgets.LibraryItemActionsFactory
+import app.campfire.common.compose.widgets.LocalCoverAspectRatios
 import app.campfire.common.compose.widgets.LocalItemCardMarquee
 import app.campfire.common.compose.widgets.LocalLibraryItemActions
 import app.campfire.common.compose.window.LocalWindowScreenLauncher
@@ -179,6 +181,13 @@ internal fun LoggedInWindow(
       .distinctUntilChanged()
   }.collectAsState(false)
 
+  // Each library's cover shape, so covers anywhere are drawn the way the server's library settings say
+  val coverAspectRatios by remember(userComponent) {
+    userComponent.libraryRepository.observeAllLibraries(refresh = false)
+      .map(CoverAspectRatios::of)
+      .distinctUntilChanged()
+  }.collectAsState(CoverAspectRatios())
+
   val uriHandler = LocalUriHandler.current
   val urlNavigator: Navigator = remember(navigator, uriHandler) {
     OpenUrlNavigator(navigator, uriHandler)
@@ -222,6 +231,7 @@ internal fun LoggedInWindow(
         LocalUserScrollTracker provides userScrollTracker,
         LocalThemeDispatcher provides themeManagerDispatcher,
         LocalItemCardMarquee provides itemCardMarqueeEnabled,
+        LocalCoverAspectRatios provides coverAspectRatios,
       ) {
         // A half-open foldable on a table gives the app only the region above the hinge, and
         // the player the region below. Everything under here — navigation type, pane routing,

@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -143,6 +144,8 @@ private fun MultiBookLayout(
           ItemImage(
             imageUrl = item.media.coverImageUrl,
             contentDescription = item.media.metadata.title,
+            // Filling its library's shape, as the other cards' covers do, whatever shape the art is
+            contentScale = ContentScale.Crop,
             modifier = Modifier
               .thenIfNotNull(findAnimatedScope(SharedElementTransitionScope.AnimatedScope.Navigation)) {
                 sharedElement(
@@ -157,7 +160,7 @@ private fun MultiBookLayout(
                 )
               }
               .clip(RoundedCornerShape(BookCornerSize))
-              .size(bookImageSize),
+              .size(width = bookImageSize * coverAspectRatio(item.libraryId), height = bookImageSize),
           )
         }
     },

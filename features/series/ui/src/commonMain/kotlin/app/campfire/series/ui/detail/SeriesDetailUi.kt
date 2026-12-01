@@ -42,6 +42,7 @@ import app.campfire.common.compose.widgets.LoadingListState
 import app.campfire.common.compose.widgets.MaxBookDisplay
 import app.campfire.common.compose.widgets.NavigationBackButton
 import app.campfire.common.compose.widgets.adaptiveEnterAlwaysScrollBehavior
+import app.campfire.common.compose.widgets.coverAspectRatio
 import app.campfire.common.screens.SeriesDetailScreen
 import app.campfire.core.coroutines.LoadState
 import app.campfire.core.di.UserScope
@@ -222,6 +223,8 @@ private fun LoadedState(
         MissingSeriesBookCard(
           entry = missing.entry,
           onClick = missing.entry.providerUrl?.let { url -> { onMissingBookClick(url) } },
+          // Shaped like the series' own books beside them
+          coverAspectRatio = coverAspectRatio(items.firstOrNull()?.libraryId),
         )
       }
     }

@@ -71,11 +71,16 @@ fun LibraryItemListItem(
   // Whether a long press or a right click offers the item's actions, for rows that stand for the
   // item itself rather than, say, a playlist's entry, which may be one of a podcast's episodes
   offersActions: Boolean = false,
+  // The cover's width over its height, its library's shape unless a list mixing libraries keeps
+  // every row's cover square so the rows line up
+  thumbnailAspectRatio: Float = coverAspectRatio(libraryItem.libraryId),
 ) = SharedElementTransitionScope {
   val animationScope = findAnimatedScope(SharedElementTransitionScope.AnimatedScope.Navigation)
   val shape = MaterialTheme.shapes.large
   val openActions = if (offersActions) rememberLibraryItemActionsOpener(libraryItem) else null
   val actionsLabel = stringResource(Res.string.item_actions_label)
+  // The row keeps its height, a taller cover narrowing to its library's shape instead
+  val thumbnailWidth = ThumbnailSize * thumbnailAspectRatio
   val colors = CardDefaults.elevatedCardColors(
     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     contentColor = MaterialTheme.colorScheme.onSurface,
@@ -102,7 +107,7 @@ fun LibraryItemListItem(
       Box(
         modifier = Modifier
           .clip(shape)
-          .size(ThumbnailSize),
+          .size(width = thumbnailWidth, height = ThumbnailSize),
       ) {
         val animationScope = findAnimatedScope(SharedElementTransitionScope.AnimatedScope.Navigation)
 
@@ -124,7 +129,7 @@ fun LibraryItemListItem(
               )
             }
             .clip(shape)
-            .size(ThumbnailSize),
+            .size(width = thumbnailWidth, height = ThumbnailSize),
         )
 
         if (libraryItem.isEbookOnly && showEbookFormat) {
