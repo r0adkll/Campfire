@@ -93,7 +93,7 @@ sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
 baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprofile" }
 drop = { id = "com.r0adkll.drop", version.ref = "drop" }
 emulatorwtf = { id = "wtf.emulator.gradle", version.ref = "emulatorwtf" }
-modulegraph = { id = "dev.iurysouza.modulegraph", version = "0.15.0" }
+modulegraph = { id = "dev.iurysouza.modulegraph", version = "0.16.0" }
 
 [libraries]
 swatchbuckler-compose = { module = "com.r0adkll.swatchbuckler:compose", version.ref = "swatchbuckler" }
