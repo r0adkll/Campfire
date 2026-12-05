@@ -56,6 +56,12 @@ fun coverImageShape(size: Dp): Shape = RoundedCornerShape(CoverImageCornerRadius
 @Composable
 fun placeholderBookPainter(): Painter = painterResource(Res.drawable.placeholder_book)
 
+/**
+ * @param size The cover's height, its width following from [aspectRatio], or [Dp.Unspecified] for
+ * the cover to fill what [modifier] gives it
+ * @param aspectRatio The cover's width over its height, such as [coverAspectRatio] gives for the
+ * item's library
+ */
 @Composable
 fun CoverImage(
   imageUrl: String?,
@@ -64,6 +70,7 @@ fun CoverImage(
   sharedElementModifier: Modifier = Modifier,
   placeholder: Painter? = null,
   size: Dp = CoverImageSize,
+  aspectRatio: Float = 1f,
   requestSize: Dp = size,
   shape: Shape = CoverImageShape,
   impressionThreshold: Duration = 500.milliseconds,
@@ -98,7 +105,7 @@ fun CoverImage(
       contentScale = contentScale,
       modifier = sharedElementModifier
         .fluentIf(size != Dp.Unspecified) {
-          size(size)
+          size(width = size * aspectRatio, height = size)
         }
         .clip(shape),
     )
@@ -113,6 +120,9 @@ fun CoverImage(
       LoadingCover(
         shape = shape,
         size = size,
+        aspectRatio = aspectRatio,
+        // Sized by [modifier] alone, the cover's slot is what there is to fill
+        modifier = if (size == Dp.Unspecified) Modifier.matchParentSize() else Modifier,
       )
     }
   }
@@ -149,6 +159,7 @@ fun AuthorCoverImage(
 private fun LoadingCover(
   shape: Shape,
   size: Dp,
+  aspectRatio: Float,
   modifier: Modifier = Modifier,
 ) {
   Box(
@@ -158,7 +169,7 @@ private fun LoadingCover(
         shape = shape,
       )
       .fluentIf(size != Dp.Unspecified) {
-        size(size)
+        size(width = size * aspectRatio, height = size)
       },
     contentAlignment = Alignment.Center,
   ) {

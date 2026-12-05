@@ -255,14 +255,17 @@ private fun LibraryItemCardImage(
       // The rendition the card is drawn at. A fixed CoverImageSize (256dp) asked a ~160dp grid cell
       // for a larger bucket: up to 4x the pixels to download, decode and upload while scrolling
       requestSize = Dp.Unspecified,
+      // Sized by the card, so a taller library cover fills it
+      size = Dp.Unspecified,
       shape = shape,
       imageBitmapListener = rememberThemeDispatcherListener(item.id),
       modifier = Modifier
-        .aspectRatio(1f)
+        .aspectRatio(coverAspectRatio(item.libraryId))
         .fillMaxWidth()
         .widthIn(max = CardMaxWidth)
         .clip(shape),
       sharedElementModifier = Modifier
+        .fillMaxSize()
         .thenIfNotNull(animationScope) { scope ->
           sharedElement(
             sharedContentState = rememberSharedContentState(

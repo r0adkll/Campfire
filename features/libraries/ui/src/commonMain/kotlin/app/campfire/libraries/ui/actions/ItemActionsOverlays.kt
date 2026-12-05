@@ -73,6 +73,7 @@ import app.campfire.common.compose.icons.rounded.StopCircle
 import app.campfire.common.compose.permission.PermissionState
 import app.campfire.common.compose.permission.rememberPostNotificationPermissionState
 import app.campfire.common.compose.widgets.CoverImage
+import app.campfire.common.compose.widgets.coverAspectRatio
 import app.campfire.common.compose.widgets.coverImageShape
 import app.campfire.common.compose.widgets.dialog.ConfirmDownloadDialog
 import app.campfire.common.compose.widgets.placeholderBookPainter
@@ -288,13 +289,15 @@ private fun ItemHeader(
     verticalAlignment = Alignment.CenterVertically,
     modifier = modifier.testTag("item_actions_header"),
   ) {
+    val aspectRatio = coverAspectRatio(item.libraryId)
     CoverImage(
       imageUrl = item.media.coverImageUrl,
       contentDescription = null,
       size = coverSize,
+      aspectRatio = aspectRatio,
       placeholder = placeholderBookPainter(),
       shape = coverImageShape(coverSize),
-      modifier = Modifier.size(coverSize),
+      modifier = Modifier.size(width = coverSize * aspectRatio, height = coverSize),
     )
     Column(modifier = Modifier.weight(1f)) {
       Text(
