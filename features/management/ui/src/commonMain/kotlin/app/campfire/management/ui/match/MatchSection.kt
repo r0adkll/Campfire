@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +72,7 @@ import app.campfire.common.compose.widgets.coverImageShape
 import app.campfire.common.compose.widgets.placeholderBookPainter
 import app.campfire.common.compose.widgets.sheets.AdaptiveSheetOverlay
 import app.campfire.management.api.match.BookMatch
+import app.campfire.management.ui.editor.LocalEditorCoverAspectRatio
 import campfire.features.management.ui.generated.resources.Res
 import campfire.features.management.ui.generated.resources.action_retry
 import campfire.features.management.ui.generated.resources.action_search
@@ -187,6 +189,7 @@ private fun ReviewSheet(
   val overlayHost = LocalOverlayHost.current
   val latestState by rememberUpdatedState(state)
   val latestEnabled by rememberUpdatedState(enabled)
+  val latestAspectRatio by rememberUpdatedState(LocalEditorCoverAspectRatio.current)
   LaunchedEffect(overlayHost) {
     snapshotFlow { latestState.review != null }
       .filter { it }
@@ -200,7 +203,11 @@ private fun ReviewSheet(
             LaunchedEffect(review == null) {
               if (review == null) navigator.finish(Unit)
             }
-            shown[0]?.let { MatchReviewSheet(review = it, enabled = latestEnabled, eventSink = latestState.eventSink) }
+            shown[0]?.let {
+              CompositionLocalProvider(LocalEditorCoverAspectRatio provides latestAspectRatio) {
+                MatchReviewSheet(review = it, enabled = latestEnabled, eventSink = latestState.eventSink)
+              }
+            }
           },
         )
         latestState.eventSink(MatchUiEvent.CloseReview)
@@ -449,13 +456,15 @@ private fun MatchCandidate(
       horizontalArrangement = Arrangement.spacedBy(16.dp),
       modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
+      val aspectRatio = LocalEditorCoverAspectRatio.current
       CoverImage(
         imageUrl = match.coverUrl,
         contentDescription = stringResource(Res.string.cd_match_cover, match.title.orEmpty()),
         size = CandidateCoverSize,
+        aspectRatio = aspectRatio,
         placeholder = placeholderBookPainter(),
         shape = coverImageShape(CandidateCoverSize),
-        modifier = Modifier.size(CandidateCoverSize),
+        modifier = Modifier.size(width = CandidateCoverSize * aspectRatio, height = CandidateCoverSize),
       )
       Column(
         verticalArrangement = Arrangement.spacedBy(2.dp),

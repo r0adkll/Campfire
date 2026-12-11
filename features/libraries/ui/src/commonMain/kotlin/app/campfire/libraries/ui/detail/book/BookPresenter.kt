@@ -509,6 +509,7 @@ private fun buildSlots(
       imageUrl = libraryItem.media.coverImageUrl,
       contentDescription = libraryItem.media.metadata.title,
       sharedTransitionKey = sharedTransitionKey,
+      libraryId = libraryItem.libraryId,
     )
 
     this += TitleSlot(

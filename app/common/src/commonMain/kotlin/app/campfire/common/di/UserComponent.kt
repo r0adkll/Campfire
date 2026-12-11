@@ -18,6 +18,7 @@ import app.campfire.core.di.UserScope
 import app.campfire.core.di.qualifier.ForScope
 import app.campfire.core.di.qualifier.RootScreen
 import app.campfire.core.session.UserSession
+import app.campfire.libraries.api.LibraryRepository
 import app.campfire.network.reachability.WorkOffline
 import app.campfire.sessions.api.SessionsRepository
 import app.campfire.settings.api.LibraryViewSettings
@@ -65,6 +66,9 @@ interface UserComponent {
 
   /** What a library item's card offers on a long press, provided to every card from the root UI */
   val libraryItemActionsFactory: LibraryItemActionsFactory
+
+  /** The account's libraries, whose cover shapes the root UI provides to every cover */
+  val libraryRepository: LibraryRepository
 
   @Provides @RootScreen
   fun provideRootScreen(
