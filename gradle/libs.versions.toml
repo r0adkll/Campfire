@@ -208,7 +208,7 @@ halogen-provider-nano = { module = "me.mmckenna.halogen:halogen-provider-nano", 
 
 materialcolorsutilities = "dev.sasikanth:material-color-utilities:1.0.0-alpha01"
 wavy-slider = "ir.mahozad.multiplatform:wavy-slider:2.2.0"
-compose-rich-text = "com.mohamedrejeb.richeditor:richeditor-compose:1.2.1"
+compose-rich-text = "com.mohamedrejeb.richeditor:richeditor-compose:1.3.0"
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 
 # Kotlin
