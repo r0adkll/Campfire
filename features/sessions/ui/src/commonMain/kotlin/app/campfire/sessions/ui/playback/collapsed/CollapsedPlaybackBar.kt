@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
@@ -94,6 +95,8 @@ import app.campfire.sessions.ui.playback.collapsed.ActionState.Dispose
 import app.campfire.sessions.ui.playback.collapsed.ActionState.None
 import app.campfire.sessions.ui.playback.collapsed.ActionState.Open
 import app.campfire.sessions.ui.playback.collapsed.composables.PlaybackThumbnail
+import app.campfire.sessions.ui.playback.collapsed.composables.ThumbnailCornerRadius
+import app.campfire.sessions.ui.playback.collapsed.composables.ThumbnailPadding
 import campfire.features.sessions.ui.generated.resources.Res
 import campfire.features.sessions.ui.generated.resources.action_pause
 import campfire.features.sessions.ui.generated.resources.action_play
@@ -112,10 +115,8 @@ internal val ShadowElevation = 4.dp
 internal val TonalElevation = 2.dp
 
 private val SolidShape = RoundedCornerShape(12.dp)
-private val GlassShape = RoundedCornerShape(22.dp)
-
-/** Leaves the book's color readable while what's behind the bar still shows through. */
-private const val GlassTintAlpha = 0.6f
+private val GlassCornerRadius = 22.dp
+private val GlassShape = RoundedCornerShape(GlassCornerRadius)
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -155,7 +156,7 @@ internal fun <T> T.CollapsedPlaybackBar(
     },
   )
 
-  val glass = rememberGlassSurface(GlassShape, surfaceColor.copy(alpha = GlassTintAlpha))
+  val glass = rememberGlassSurface(GlassShape, surfaceColor)
 
   Surface(
     color = if (glass != null) Color.Transparent else surfaceColor,
@@ -190,6 +191,12 @@ internal fun <T> T.CollapsedPlaybackBar(
 
     CollapsedPlaybackBarContent(
       dragState = dragState,
+      // Follows the curve of the bar it's set into
+      thumbnailCornerRadius = if (glass != null) {
+        GlassCornerRadius - ThumbnailPadding
+      } else {
+        ThumbnailCornerRadius
+      },
       title = title,
       thumbnailUrl = thumbnailUrl,
       thumbnailContentDescription = thumbnailContentDescription,
@@ -220,6 +227,7 @@ internal fun <T> T.CollapsedPlaybackBar(
 @Composable
 private fun CollapsedPlaybackBarContent(
   dragState: PlaybackBarDragState,
+  thumbnailCornerRadius: Dp,
   title: String,
   thumbnailUrl: String?,
   thumbnailContentDescription: String?,
@@ -252,6 +260,7 @@ private fun CollapsedPlaybackBarContent(
         runningTimer = runningTimer,
         availableSync = availableSync,
         dragState = dragState,
+        cornerRadius = thumbnailCornerRadius,
       )
 
       Spacer(Modifier.width(12.dp))

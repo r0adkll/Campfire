@@ -31,8 +31,8 @@ interface GlassBackdrop {
 
   /**
    * Draws glass behind the content it's applied to. [background] stands in wherever the [source]
-   * draws nothing, so the glass looks the same over an empty page as over content. Both colors can
-   * read animating state.
+   * draws nothing, so the glass looks the same over an empty page as over content. [tint] is the
+   * color the surface would have if it were solid. Both can read animating state.
    */
   fun surface(shape: RoundedCornerShape, background: () -> Color, tint: () -> Color): Modifier
 }

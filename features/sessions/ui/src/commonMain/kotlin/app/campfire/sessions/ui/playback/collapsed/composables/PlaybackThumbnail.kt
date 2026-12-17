@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.campfire.audioplayer.model.RunningTimer
 import app.campfire.common.compose.icons.CampfireIcons
@@ -36,6 +37,9 @@ import app.campfire.sessions.ui.playback.SharedImage
 import app.campfire.sessions.ui.playback.collapsed.ActionState.Dispose
 import app.campfire.sessions.ui.playback.collapsed.PlaybackBarDragState
 
+internal val ThumbnailPadding = 4.dp
+internal val ThumbnailCornerRadius = 8.dp
+
 @Composable
 internal fun SharedTransitionScope.PlaybackThumbnail(
   thumbnailUrl: String?,
@@ -44,14 +48,16 @@ internal fun SharedTransitionScope.PlaybackThumbnail(
   runningTimer: RunningTimer?,
   availableSync: AvailableSync?,
   dragState: PlaybackBarDragState,
+  cornerRadius: Dp = ThumbnailCornerRadius,
 ) {
   Box(
-    modifier = Modifier.padding(4.dp),
+    modifier = Modifier.padding(ThumbnailPadding),
     contentAlignment = Alignment.Center,
   ) {
     Thumbnail(
       imageUrl = thumbnailUrl,
       contentDescription = thumbnailContentDescription,
+      cornerRadius = cornerRadius,
       modifier = Modifier
         .sharedElement(
           rememberSharedContentState(SharedImage),
@@ -67,6 +73,7 @@ internal fun SharedTransitionScope.PlaybackThumbnail(
       imageVector = CampfireIcons.Rounded.Snooze,
       containerColor = NeutralIconScrim,
       contentColor = Color.White,
+      visibleCornerRadius = cornerRadius,
     )
 
     // Delete/Dispose Icon
@@ -75,6 +82,7 @@ internal fun SharedTransitionScope.PlaybackThumbnail(
       imageVector = CampfireIcons.Rounded.DeleteSweep,
       containerColor = ErrorIconScrim,
       contentColor = MaterialTheme.colorScheme.onError,
+      visibleCornerRadius = cornerRadius,
     )
 
     // AvailableSync
@@ -83,6 +91,7 @@ internal fun SharedTransitionScope.PlaybackThumbnail(
       imageVector = CampfireIcons.Rounded.CloudSync,
       containerColor = SuccessIconScrim,
       contentColor = CampfireTheme.colorScheme.onSuccess,
+      visibleCornerRadius = cornerRadius,
     )
   }
 }
@@ -93,6 +102,7 @@ private fun AnimatedVisibleIcon(
   imageVector: ImageVector,
   containerColor: Color,
   contentColor: Color,
+  visibleCornerRadius: Dp,
   modifier: Modifier = Modifier,
 ) {
   AnimatedVisibility(
@@ -102,7 +112,7 @@ private fun AnimatedVisibleIcon(
     modifier = modifier,
   ) {
     val cornerRadius by transition.animateDp {
-      if (it == EnterExitState.Visible) 8.dp else 28.dp
+      if (it == EnterExitState.Visible) visibleCornerRadius else 28.dp
     }
 
     val size by transition.animateDp {

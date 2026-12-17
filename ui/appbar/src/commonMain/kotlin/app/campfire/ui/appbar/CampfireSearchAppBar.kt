@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,7 +93,7 @@ internal fun CampfireSearchAppBar(
         // Bare, the icon gets lost over whatever scrolls behind it
         val glass = rememberGlassSurface(
           shape = GlassShape,
-          tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassTintAlpha),
+          tint = MaterialTheme.colorScheme.surfaceContainerHigh,
         )
         Box(glass ?: Modifier) {
           themeIconContent.Content(
@@ -216,16 +217,18 @@ private fun CampfireSearchAppBar(
 
   val glass = rememberGlassSurface(
     shape = GlassShape,
-    tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassTintAlpha),
+    tint = MaterialTheme.colorScheme.surfaceContainerHigh,
   )
 
   AppBarWithSearch(
     state = searchBarState,
     inputField = if (glass != null) {
-      { Box(glass) { inputField() } }
+      { Box(Modifier.padding(GlassOutlineWidth).then(glass)) { inputField() } }
     } else {
       inputField
     },
+    // The bar clips to its shape, and the glass draws its outline just outside its own
+    shape = if (glass != null) RectangleShape else SearchBarDefaults.inputFieldShape,
     colors = if (glass != null) {
       SearchBarDefaults.appBarWithSearchColors(
         searchBarColors = SearchBarDefaults.colors(containerColor = Color.Transparent),
@@ -277,6 +280,4 @@ private fun CampfireSearchAppBar(
 }
 
 private val GlassShape = RoundedCornerShape(28.dp)
-
-/** Keeps the placeholder readable over covers while they still show through. */
-private const val GlassTintAlpha = 0.55f
+private val GlassOutlineWidth = 1.dp

@@ -11,7 +11,6 @@ import app.campfire.common.compose.glass.GlassFactory
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.glass.GlassStyle
-import dev.chrisbanes.haze.glass.OpticalSizeValue
 import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.hazeSource
 
@@ -31,12 +30,15 @@ private class HazeGlassBackdrop : GlassBackdrop {
     tint: () -> Color,
   ): Modifier = Modifier.hazeGlass(
     input = HazeInput.Sources(state),
+    // The regular optics are what sit well beside the system's own glass. More blur, or a heavier
+    // tint, hides the refraction and leaves a frosted panel.
     style = GlassStyle.regular.then {
       shape(shape)
       backgroundColor(background())
-      tint(tint())
-      // Fully diffused, so text passing behind doesn't compete with the surface's own
-      optics { copy(depth = OpticalSizeValue.Fixed(1f)) }
+      tint(tint().copy(alpha = TintAlpha))
+      pressed { lightingIntensity(1f) }
     },
   )
 }
+
+private const val TintAlpha = 0.35f
