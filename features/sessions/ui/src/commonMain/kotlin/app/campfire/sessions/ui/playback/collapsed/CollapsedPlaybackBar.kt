@@ -68,6 +68,7 @@ import app.campfire.audioplayer.AudioPlayer
 import app.campfire.audioplayer.model.RunningTimer
 import app.campfire.common.compose.extensions.readoutFormat
 import app.campfire.common.compose.extensions.timeAgo
+import app.campfire.common.compose.glass.rememberGlassSurface
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.rounded.KeyboardDoubleArrowRight
 import app.campfire.common.compose.icons.rounded.Pause
@@ -110,6 +111,12 @@ internal val BaseShadowElevation = 2.dp
 internal val ShadowElevation = 4.dp
 internal val TonalElevation = 2.dp
 
+private val SolidShape = RoundedCornerShape(12.dp)
+private val GlassShape = RoundedCornerShape(22.dp)
+
+/** Leaves the book's color readable while what's behind the bar still shows through. */
+private const val GlassTintAlpha = 0.6f
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun <T> T.CollapsedPlaybackBar(
@@ -148,12 +155,14 @@ internal fun <T> T.CollapsedPlaybackBar(
     },
   )
 
+  val glass = rememberGlassSurface(GlassShape, surfaceColor.copy(alpha = GlassTintAlpha))
+
   Surface(
-    color = surfaceColor,
+    color = if (glass != null) Color.Transparent else surfaceColor,
     contentColor = surfaceContentColor,
-    shape = RoundedCornerShape(12.dp),
-    shadowElevation = shadowElevation,
-    tonalElevation = tonalElevation,
+    shape = if (glass != null) GlassShape else SolidShape,
+    shadowElevation = if (glass != null) 0.dp else shadowElevation,
+    tonalElevation = if (glass != null) 0.dp else tonalElevation,
     onClick = onClick,
     modifier = modifier
       .wrapContentWidth()
@@ -161,7 +170,8 @@ internal fun <T> T.CollapsedPlaybackBar(
         rememberSharedContentState(SharedBounds),
         animatedVisibilityScope = this@CollapsedPlaybackBar,
       )
-      .draggablePlaybackBar(dragState),
+      .draggablePlaybackBar(dragState)
+      .then(glass ?: Modifier),
     border = when (dragState.actionState) {
       None -> null
       Open -> BorderStroke(1.dp, MaterialTheme.colorScheme.secondary)

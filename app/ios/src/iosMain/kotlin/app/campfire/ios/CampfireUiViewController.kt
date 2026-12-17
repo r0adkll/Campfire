@@ -11,11 +11,15 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.window.ComposeUIViewController
+import app.campfire.common.compose.glass.LocalGlassFactory
 import app.campfire.common.compose.window.LocalWindowScreenLauncher
 import app.campfire.common.compose.window.WindowScreenLauncher
 import app.campfire.common.root.CampfireContent
 import app.campfire.common.root.WindowScreenContent
 import app.campfire.core.navigation.DeepLink
+import app.campfire.ios.glass.HazeGlassFactory
+import app.campfire.ios.navigation.SystemTabBar
+import app.campfire.ui.navigation.bar.LocalSystemTabBarState
 import dev.zacsweers.metro.Inject
 import platform.Foundation.NSURL
 import platform.SafariServices.SFSafariViewController
@@ -25,13 +29,16 @@ import platform.UIKit.UIViewController
 class CampfireUiViewController(
   private val campfireContent: CampfireContent,
   private val windowScreenContent: WindowScreenContent,
+  private val systemTabBar: SystemTabBar,
 ) {
-  operator fun invoke(): UIViewController = createUiViewController(campfireContent, windowScreenContent)
+  operator fun invoke(): UIViewController =
+    createUiViewController(campfireContent, windowScreenContent, systemTabBar)
 }
 
 private fun createUiViewController(
   campfireContent: CampfireContent,
   windowScreenContent: WindowScreenContent,
+  systemTabBar: SystemTabBar,
 ): UIViewController = ComposeUIViewController {
   val uiViewController = LocalUIViewController.current
 
@@ -53,7 +60,13 @@ private fun createUiViewController(
     }
   }
 
+  systemTabBar.UpdateHostEffect()
+
+  val systemTabBarState = systemTabBar.stateOrNull
   CompositionLocalProvider(
+    LocalSystemTabBarState provides systemTabBarState,
+    // Swift only attaches a tab bar where iOS draws its own bars as glass
+    LocalGlassFactory provides HazeGlassFactory.takeIf { systemTabBarState != null },
     LocalUriHandler provides uriHandler,
     LocalWindowScreenLauncher provides windowScreenLauncher,
   ) {

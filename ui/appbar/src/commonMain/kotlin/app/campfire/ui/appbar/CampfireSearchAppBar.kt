@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AppBarWithSearch
@@ -30,6 +31,7 @@ import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarScrollBehavior
 import androidx.compose.material3.SearchBarValue
@@ -45,12 +47,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.campfire.common.compose.CampfireWindowInsets
 import app.campfire.common.compose.LocalWindowChromeInsets
 import app.campfire.common.compose.extensions.plus
+import app.campfire.common.compose.glass.rememberGlassSurface
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.rounded.ArrowBack
 import app.campfire.common.compose.icons.rounded.Close
@@ -58,6 +63,7 @@ import app.campfire.common.compose.icons.rounded.Search
 import app.campfire.common.compose.widgets.IconButtonTooltip
 import app.campfire.common.compose.widgets.UpdateIndicator
 import app.campfire.search.api.ui.SearchComponent
+import app.campfire.ui.navigation.bar.LocalSystemTabBarState
 import app.campfire.ui.theming.api.widgets.ThemeIconContent
 import campfire.ui.appbar.generated.resources.Res
 import campfire.ui.appbar.generated.resources.action_back
@@ -83,7 +89,12 @@ internal fun CampfireSearchAppBar(
     searchComponent = searchComponent,
     navigationIcon = if (themeIconEnabled) {
       {
-        Box {
+        // Bare, the icon gets lost over whatever scrolls behind it
+        val glass = rememberGlassSurface(
+          shape = GlassShape,
+          tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassTintAlpha),
+        )
+        Box(glass ?: Modifier) {
           themeIconContent.Content(
             onClick = onNavigationClick,
             modifier = Modifier
@@ -196,9 +207,35 @@ private fun CampfireSearchAppBar(
       )
     }
 
+  // The system tab bar can sit on either side of the screen, and the side it's on is a safe area
+  val sideInsets = if (LocalSystemTabBarState.current != null) {
+    CampfireWindowInsets.only(WindowInsetsSides.Horizontal)
+  } else {
+    WindowInsets()
+  }
+
+  val glass = rememberGlassSurface(
+    shape = GlassShape,
+    tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassTintAlpha),
+  )
+
   AppBarWithSearch(
     state = searchBarState,
-    inputField = inputField,
+    inputField = if (glass != null) {
+      { Box(glass) { inputField() } }
+    } else {
+      inputField
+    },
+    colors = if (glass != null) {
+      SearchBarDefaults.appBarWithSearchColors(
+        searchBarColors = SearchBarDefaults.colors(containerColor = Color.Transparent),
+        scrolledSearchBarContainerColor = Color.Transparent,
+        appBarContainerColor = Color.Transparent,
+        scrolledAppBarContainerColor = Color.Transparent,
+      )
+    } else {
+      SearchBarDefaults.appBarWithSearchColors()
+    },
     modifier = modifier,
     navigationIcon = navigationIcon,
     actions = actions,
@@ -207,6 +244,7 @@ private fun CampfireSearchAppBar(
     contentPadding = SearchBarDefaults.windowInsets
       .add(LocalWindowChromeInsets.current)
       .only(WindowInsetsSides.Top)
+      .add(sideInsets)
       .asPaddingValues() + PaddingValues(horizontal = 8.dp),
   )
 
@@ -237,3 +275,8 @@ private fun CampfireSearchAppBar(
     }
   }
 }
+
+private val GlassShape = RoundedCornerShape(28.dp)
+
+/** Keeps the placeholder readable over covers while they still show through. */
+private const val GlassTintAlpha = 0.55f

@@ -16,6 +16,7 @@ kotlin {
         api(projects.ui.theming.api)
 
         implementation(projects.infra.updates.api)
+        implementation(projects.ui.navigation.api)
 
         implementation(libs.compose.components.resources)
       }

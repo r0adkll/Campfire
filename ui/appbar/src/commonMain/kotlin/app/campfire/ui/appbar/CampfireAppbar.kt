@@ -20,6 +20,7 @@ import app.campfire.common.compose.layout.navigationType
 import app.campfire.common.compose.navigation.localDrawerOpener
 import app.campfire.core.di.UserScope
 import app.campfire.search.api.ui.SearchComponent
+import app.campfire.ui.navigation.bar.LocalSystemTabBarState
 import app.campfire.ui.theming.api.widgets.ThemeIconContent
 import app.campfire.updates.AppUpdates
 import com.slack.circuit.sharedelements.SharedElementTransitionScope
@@ -83,7 +84,9 @@ private fun CampfireAppBarContent(
   scrollBehavior: SearchBarScrollBehavior?,
 ) = SharedElementTransitionScope {
   val windowSizeClass by rememberUpdatedState(LocalWindowSizeClass.current)
-  if (windowSizeClass.isSupportingPaneEnabled && !windowSizeClass.isLandscapePhone) {
+  // With the system drawing the tabs there is no rail to carry the menu button
+  val hasSystemTabBar = LocalSystemTabBarState.current != null
+  if (windowSizeClass.isSupportingPaneEnabled && !windowSizeClass.isLandscapePhone && !hasSystemTabBar) {
     ExpandedCampfireAppBar(
       searchComponent = searchComponent,
       // The wide rail and the permanent drawer already show the library picker
