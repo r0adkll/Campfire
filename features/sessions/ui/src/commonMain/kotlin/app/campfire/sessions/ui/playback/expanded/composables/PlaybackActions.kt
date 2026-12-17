@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import app.campfire.audioplayer.AudioPlayer
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.LocalPlatformSymbols
 import app.campfire.common.compose.icons.rounded.EditAudio
 import app.campfire.common.compose.icons.rounded.Pause
 import app.campfire.common.compose.icons.rounded.PlayArrow
@@ -64,6 +65,20 @@ internal fun PlaybackActions(
   playButtonExtraWidth: Dp = 32.dp,
   playButtonIconSize: Dp = ButtonDefaults.ExtraLargeIconSize,
 ) {
+  if (LocalPlatformSymbols.current != null) {
+    GlassPlaybackActions(
+      state = state,
+      isInteracting = isInteracting,
+      onSkipPreviousClick = onSkipPreviousClick,
+      onRewindClick = onRewindClick,
+      onPlayPauseClick = onPlayPauseClick,
+      onForwardClick = onForwardClick,
+      onSkipNextClick = onSkipNextClick,
+      modifier = modifier,
+    )
+    return
+  }
+
   Column(
     modifier = modifier.fillMaxWidth(),
     horizontalAlignment = Alignment.CenterHorizontally,

@@ -3,6 +3,7 @@
 
 package app.campfire.sessions.ui.playback.expanded.composables
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,13 +12,17 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.campfire.common.compose.glass.rememberGlassSurface
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.LocalPlatformSymbols
 import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.Bookmarks
 import app.campfire.common.compose.icons.rounded.Description
@@ -25,6 +30,7 @@ import app.campfire.common.compose.icons.rounded.Equalizer
 import app.campfire.common.compose.icons.rounded.History
 import app.campfire.common.compose.icons.rounded.List
 import app.campfire.common.compose.widgets.IconButtonTooltip
+import app.campfire.core.extensions.fluentIf
 import campfire.features.sessions.ui.generated.resources.Res
 import campfire.features.sessions.ui.generated.resources.action_bookmarks
 import campfire.features.sessions.ui.generated.resources.action_chapters
@@ -52,10 +58,21 @@ internal fun ActionRow(
   showHistory: Boolean,
   modifier: Modifier = Modifier,
 ) {
+  val glassShape = RoundedCornerShape(50)
+  val glass = if (LocalPlatformSymbols.current != null) {
+    rememberGlassSurface(glassShape, MaterialTheme.colorScheme.surfaceContainerHigh)
+      ?: Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, glassShape)
+  } else {
+    null
+  }
   Row(
     modifier = modifier
       .fillMaxWidth()
-      .padding(horizontal = 16.dp),
+      .fluentIf(glass != null) {
+        padding(horizontal = 24.dp, vertical = 8.dp)
+          .then(glass!!)
+      }
+      .padding(horizontal = if (glass != null) 4.dp else 16.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceEvenly,
   ) {

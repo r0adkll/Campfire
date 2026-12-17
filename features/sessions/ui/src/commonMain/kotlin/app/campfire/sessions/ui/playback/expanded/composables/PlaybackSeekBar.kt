@@ -4,6 +4,7 @@
 package app.campfire.sessions.ui.playback.expanded.composables
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
@@ -33,9 +35,11 @@ import androidx.compose.ui.unit.sp
 import app.campfire.audioplayer.AudioPlayer
 import app.campfire.common.compose.extensions.readoutFormat
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.LocalPlatformSymbols
 import app.campfire.common.compose.icons.rounded.KeyboardDoubleArrowRight
 import app.campfire.core.extensions.fluentIf
 import ir.mahozad.multiplatform.wavyslider.WaveDirection
+import ir.mahozad.multiplatform.wavyslider.material3.Track
 import ir.mahozad.multiplatform.wavyslider.material3.WavySlider
 import kotlin.time.Duration
 
@@ -81,39 +85,57 @@ internal fun PlaybackSeekBar(
       }
     }
 
-    val waveHeight = if (state == AudioPlayer.State.Playing && waveEnabled) 16.dp else 0.dp
-    val waveVelocity = if (state == AudioPlayer.State.Playing && waveEnabled) 40.dp else 0.dp
-    val waveThickness = if (state == AudioPlayer.State.Playing && waveEnabled) 12.dp else 16.dp
+    // iOS gets a slimmer one, as Apple's players have
+    val isSlim = LocalPlatformSymbols.current != null
+    val isWaving = state == AudioPlayer.State.Playing && waveEnabled
+    val waveHeight = if (isWaving) 16.dp else 0.dp
+    val waveVelocity = if (isWaving) 40.dp else 0.dp
+    val waveThickness = if (isWaving) 12.dp else 16.dp
 
     val colors = SliderDefaults.colors(
       inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainer,
     )
     val enabled = state in SeekableStates
-    WavySlider(
-      enabled = enabled,
-      value = softSliderValue,
-      onValueChange = { sliderValue = it },
-      onValueChangeFinished = {
-        onSeek(sliderValue)
-      },
-      interactionSource = interactionSource,
-      colors = colors,
-      waveLength = 50.dp,
-      waveHeight = waveHeight,
-      waveVelocity = waveVelocity to WaveDirection.TAIL,
-      waveThickness = waveThickness,
-      thumb = {
-        SliderDefaults.Thumb(
-          interactionSource = interactionSource,
-          colors = colors,
-          enabled = enabled,
-          thumbSize = thumbSize,
-        )
-      },
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 24.dp),
-    )
+    if (isSlim) {
+      SlimWavySlider(
+        enabled = enabled,
+        value = softSliderValue,
+        onValueChange = { sliderValue = it },
+        onValueChangeFinished = { onSeek(sliderValue) },
+        interactionSource = interactionSource,
+        isInteracting = isInteracting,
+        isWaving = isWaving && !isInteracting,
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 24.dp),
+      )
+    } else {
+      WavySlider(
+        enabled = enabled,
+        value = softSliderValue,
+        onValueChange = { sliderValue = it },
+        onValueChangeFinished = {
+          onSeek(sliderValue)
+        },
+        interactionSource = interactionSource,
+        colors = colors,
+        waveLength = 50.dp,
+        waveHeight = waveHeight,
+        waveVelocity = waveVelocity to WaveDirection.TAIL,
+        waveThickness = waveThickness,
+        thumb = {
+          SliderDefaults.Thumb(
+            interactionSource = interactionSource,
+            colors = colors,
+            enabled = enabled,
+            thumbSize = thumbSize,
+          )
+        },
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 24.dp),
+      )
+    }
 
     Row(
       Modifier
@@ -159,4 +181,53 @@ internal fun PlaybackSeekBar(
       )
     }
   }
+}
+
+/** Thin and without a thumb, thickening under the finger. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SlimWavySlider(
+  enabled: Boolean,
+  value: Float,
+  onValueChange: (Float) -> Unit,
+  onValueChangeFinished: () -> Unit,
+  interactionSource: MutableInteractionSource,
+  isInteracting: Boolean,
+  isWaving: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  val thickness by animateDpAsState(
+    when {
+      isInteracting -> 16.dp
+      isWaving -> 6.dp
+      else -> 8.dp
+    },
+  )
+  val colors = SliderDefaults.colors(
+    inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+  )
+  WavySlider(
+    value = value,
+    onValueChange = onValueChange,
+    onValueChangeFinished = onValueChangeFinished,
+    enabled = enabled,
+    interactionSource = interactionSource,
+    // Nothing to see, but still something to hold
+    thumb = { Spacer(Modifier.size(1.dp, 44.dp)) },
+    track = { sliderState ->
+      SliderDefaults.Track(
+        sliderState = sliderState,
+        colors = colors,
+        enabled = enabled,
+        thumbTrackGapSize = 4.dp,
+        drawStopIndicator = null,
+        waveLength = 36.dp,
+        waveHeight = if (isWaving) 10.dp else 0.dp,
+        waveVelocity = (if (isWaving) 40.dp else 0.dp) to WaveDirection.TAIL,
+        waveThickness = thickness,
+        trackThickness = thickness,
+      )
+    },
+    modifier = modifier,
+  )
 }

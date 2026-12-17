@@ -73,6 +73,7 @@ import app.campfire.common.compose.widgets.LibraryItemActionsFactory
 import app.campfire.common.compose.widgets.LocalItemCardMarquee
 import app.campfire.common.compose.widgets.LocalLibraryItemActions
 import app.campfire.common.compose.widgets.pagebar.LocalSystemPageBarState
+import app.campfire.common.compose.widgets.pagebar.SystemPageBarState
 import app.campfire.common.compose.window.LocalWindowScreenLauncher
 import app.campfire.common.di.UserComponent
 import app.campfire.common.navigator.HomeNavigator
@@ -497,14 +498,18 @@ private fun LoggedInUi(
 
   // Where the system draws the tabs, it also draws over everything here, so they step aside for
   // whatever should cover them
-  val isPageCovered = playbackBarExpanded ||
-    drawerState.targetValue == DrawerValue.Open ||
-    overlayHost.currentOverlayData != null
+  val isAppCovered = drawerState.targetValue == DrawerValue.Open || overlayHost.currentOverlayData != null
   val systemPageBar = LocalSystemPageBarState.current
   if (systemPageBar != null) {
-    SideEffect { systemPageBar.isCovered = isPageCovered }
+    SideEffect {
+      systemPageBar.visibleLayer = when {
+        isAppCovered -> null
+        playbackBarExpanded -> SystemPageBarState.Layer.Player
+        else -> SystemPageBarState.Layer.Page
+      }
+    }
     DisposableEffect(systemPageBar) {
-      onDispose { systemPageBar.isCovered = false }
+      onDispose { systemPageBar.visibleLayer = SystemPageBarState.Layer.Page }
     }
   }
 
@@ -512,7 +517,7 @@ private fun LoggedInUi(
   if (systemTabBar != null) {
     SystemNavigationBar(
       tabBar = systemTabBar,
-      hidden = currentPresentation?.hideBottomNav == true || isPageCovered,
+      hidden = currentPresentation?.hideBottomNav == true || playbackBarExpanded || isAppCovered,
       selectedNavigation = rootScreen,
       onNavigationSelected = { homeNavigator.resetRoot(it) },
       state = navigationBarState,

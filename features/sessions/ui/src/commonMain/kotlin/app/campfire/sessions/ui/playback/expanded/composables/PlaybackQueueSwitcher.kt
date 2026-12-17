@@ -5,8 +5,11 @@ package app.campfire.sessions.ui.playback.expanded.composables
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.campfire.common.compose.SystemSideInsets
+import app.campfire.core.extensions.fluentIf
 import app.campfire.sessions.ui.playback.QueueUiEvent
 import app.campfire.sessions.ui.playback.QueueUiState
 
@@ -27,6 +30,7 @@ internal fun PlaybackQueueSwitcher(
     modifier = modifier,
   ) { queue ->
     if (queue) {
+      val isFullWindow = playerSystemPageBar() != null
       QueueContent(
         queue = queueState.queue,
         onItemClick = { entry ->
@@ -42,7 +46,9 @@ internal fun PlaybackQueueSwitcher(
         onReorderStopped = {
           queueState.eventSink(QueueUiEvent.ReorderStopped)
         },
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+          .fillMaxSize()
+          .fluentIf(isFullWindow) { windowInsetsPadding(SystemSideInsets) },
       )
     } else {
       content()

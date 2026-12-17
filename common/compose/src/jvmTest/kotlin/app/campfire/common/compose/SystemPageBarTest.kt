@@ -24,6 +24,7 @@ import app.campfire.common.compose.widgets.pagebar.LocalSystemPageBarState
 import app.campfire.common.compose.widgets.pagebar.PageAction
 import app.campfire.common.compose.widgets.pagebar.SystemPageActions
 import app.campfire.common.compose.widgets.pagebar.SystemPageBarState
+import app.campfire.common.compose.widgets.pagebar.SystemPageBarState.Layer
 import app.campfire.common.compose.widgets.pagebar.SystemPageBarState.Placement
 import com.slack.circuit.foundation.ProvideRecordLifecycle
 import kotlin.test.Test
@@ -95,6 +96,25 @@ class SystemPageBarTest {
     assertEquals(emptyList(), pageBar.navigation)
   }
 
+  @Test
+  fun `the player's buttons replace the page's while it covers it`() = runComposeUiTest {
+    setContent {
+      Actions("page")
+      Actions("player", Layer.Player)
+    }
+    waitForIdle()
+    assertEquals(listOf("page"), pageBar.actions.map { it.label })
+
+    pageBar.visibleLayer = Layer.Player
+    assertEquals(listOf("player"), pageBar.actions.map { it.label })
+
+    pageBar.isPlayerCovered = true
+    assertEquals(emptyList(), pageBar.actions)
+
+    pageBar.visibleLayer = null
+    assertEquals(emptyList(), pageBar.actions)
+  }
+
   @Composable
   private fun Page(
     pageBar: SystemPageBarState? = this.pageBar,
@@ -112,7 +132,7 @@ class SystemPageBarTest {
   }
 
   @Composable
-  private fun Actions(label: String) {
-    SystemPageActions(pageBar, listOf(PageAction(CampfireIcons.Rounded.MoreVert, label)))
+  private fun Actions(label: String, layer: Layer = Layer.Page) {
+    SystemPageActions(pageBar, listOf(PageAction(CampfireIcons.Rounded.MoreVert, label)), layer = layer)
   }
 }

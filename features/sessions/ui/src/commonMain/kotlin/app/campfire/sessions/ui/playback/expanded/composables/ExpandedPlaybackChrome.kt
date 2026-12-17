@@ -36,11 +36,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.campfire.audioplayer.ui.cast.CastButton
+import app.campfire.audioplayer.ui.cast.LocalAudioRoutePicker
+import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.PlatformIcon
+import app.campfire.common.compose.icons.rounded.Cast
 import app.campfire.common.compose.icons.rounded.KeyboardArrowDown
 import app.campfire.common.compose.icons.rounded.QueueMusic
+import app.campfire.common.compose.layout.isSupportingPaneEnabled
 import app.campfire.common.compose.widgets.IconButtonTooltip
+import app.campfire.common.compose.widgets.pagebar.LocalSystemPageBarState
+import app.campfire.common.compose.widgets.pagebar.PageAction
+import app.campfire.common.compose.widgets.pagebar.SystemPageActions
+import app.campfire.common.compose.widgets.pagebar.SystemPageBarState
+import app.campfire.common.compose.widgets.pagebar.SystemPageNavigation
 import campfire.features.sessions.ui.generated.resources.Res
 import campfire.features.sessions.ui.generated.resources.action_close
 import campfire.features.sessions.ui.generated.resources.action_queue
@@ -64,6 +73,7 @@ internal fun ExpandedPlaybackTopBar(
   modifier: Modifier = Modifier,
   contentColor: Color = MaterialTheme.colorScheme.contentColorFor(containerColor),
   queueButtonSize: Dp = ButtonDefaults.MinHeight,
+  expandedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
   trailingActions: @Composable RowScope.() -> Unit = { CastButton() },
 ) {
   TopAppBar(
@@ -103,6 +113,7 @@ internal fun ExpandedPlaybackTopBar(
       navigationIconContentColor = contentColor,
       actionIconContentColor = contentColor,
     ),
+    expandedHeight = expandedHeight,
     windowInsets = windowInsets,
     modifier = modifier,
   )
@@ -170,13 +181,43 @@ internal fun ExpandedPlaybackRail(
 /** Wide enough for a standard icon button and its touch padding. */
 private val RailWidth = 56.dp
 
+/** The platform's bar for a player that fills the window, or null where the player draws its own buttons. */
+@Composable
+internal fun playerSystemPageBar(): SystemPageBarState? = LocalSystemPageBarState.current
+  ?.takeUnless { LocalWindowSizeClass.current.isSupportingPaneEnabled }
+
+/** AirPlay in the platform's bar. */
+@Composable
+internal fun PlayerRouteAction(
+  pageBar: SystemPageBarState,
+  modifier: Modifier = Modifier,
+) {
+  val routePicker = LocalAudioRoutePicker.current ?: return
+  SystemPageActions(
+    pageBar = pageBar,
+    actions = listOf(PageAction(CampfireIcons.Rounded.Cast, routePicker.label, onClick = routePicker::show)),
+    modifier = modifier,
+    layer = SystemPageBarState.Layer.Player,
+  )
+}
+
 /** The chevron that collapses the expanded player back into the floating bar. */
 @Composable
 internal fun PlayerCloseButton(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
+  pageBar: SystemPageBarState? = null,
 ) {
   val closeLabel = stringResource(Res.string.action_close)
+  if (pageBar != null) {
+    SystemPageNavigation(
+      pageBar = pageBar,
+      action = PageAction(CampfireIcons.Rounded.KeyboardArrowDown, closeLabel, onClick = onClick),
+      modifier = modifier,
+      layer = SystemPageBarState.Layer.Player,
+    )
+    return
+  }
   IconButtonTooltip(text = closeLabel, modifier = modifier) {
     IconButton(onClick = onClick) {
       PlatformIcon(CampfireIcons.Rounded.KeyboardArrowDown, contentDescription = closeLabel)

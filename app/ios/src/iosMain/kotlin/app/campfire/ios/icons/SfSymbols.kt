@@ -25,6 +25,7 @@ import app.campfire.common.compose.icons.outline.Series
 import app.campfire.common.compose.icons.rounded.ArrowBack
 import app.campfire.common.compose.icons.rounded.AutoAwesome
 import app.campfire.common.compose.icons.rounded.Bookmarks
+import app.campfire.common.compose.icons.rounded.Cast
 import app.campfire.common.compose.icons.rounded.Close
 import app.campfire.common.compose.icons.rounded.CloudDownload
 import app.campfire.common.compose.icons.rounded.Delete
@@ -175,5 +176,6 @@ private val SymbolNames: Map<String, String> = mapOf(
   CampfireIcons.Rounded.Snooze.name to "moon.zzz.fill",
   CampfireIcons.Rounded.List.name to "list.bullet",
   CampfireIcons.Rounded.Description.name to "doc.text",
+  CampfireIcons.Rounded.Cast.name to "airplay.audio",
   CampfireIcons.Rounded.QueueMusic.name to "text.line.first.and.arrowtriangle.forward",
 )
