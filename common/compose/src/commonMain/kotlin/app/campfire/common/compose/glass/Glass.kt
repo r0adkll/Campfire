@@ -4,6 +4,7 @@
 package app.campfire.common.compose.glass
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -28,8 +29,12 @@ interface GlassBackdrop {
   /** Marks the content that shows through this backdrop's surfaces. */
   fun source(): Modifier
 
-  /** Draws glass behind the content it's applied to. [tint] can read animating state. */
-  fun surface(shape: RoundedCornerShape, tint: () -> Color): Modifier
+  /**
+   * Draws glass behind the content it's applied to. [background] stands in wherever the [source]
+   * draws nothing, so the glass looks the same over an empty page as over content. Both colors can
+   * read animating state.
+   */
+  fun surface(shape: RoundedCornerShape, background: () -> Color, tint: () -> Color): Modifier
 }
 
 /** Null wherever surfaces stay solid, which is everywhere but iOS 26 and up. */
@@ -48,8 +53,11 @@ fun rememberGlassBackdrop(): GlassBackdrop? {
 @Composable
 fun rememberGlassSurface(shape: RoundedCornerShape, tint: Color): Modifier? {
   val backdrop = LocalGlassBackdrop.current
+  val currentBackground by rememberUpdatedState(MaterialTheme.colorScheme.background)
   val currentTint by rememberUpdatedState(tint)
-  return remember(backdrop, shape) { backdrop?.surface(shape) { currentTint } }
+  return remember(backdrop, shape) {
+    backdrop?.surface(shape, background = { currentBackground }, tint = { currentTint })
+  }
 }
 
 fun Modifier.glassSource(backdrop: GlassBackdrop?): Modifier =

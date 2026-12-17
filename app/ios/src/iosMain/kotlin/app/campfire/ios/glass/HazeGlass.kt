@@ -25,10 +25,15 @@ private class HazeGlassBackdrop : GlassBackdrop {
 
   override fun source(): Modifier = Modifier.hazeSource(state)
 
-  override fun surface(shape: RoundedCornerShape, tint: () -> Color): Modifier = Modifier.hazeGlass(
+  override fun surface(
+    shape: RoundedCornerShape,
+    background: () -> Color,
+    tint: () -> Color,
+  ): Modifier = Modifier.hazeGlass(
     input = HazeInput.Sources(state),
     style = GlassStyle.regular.then {
       shape(shape)
+      backgroundColor(background())
       tint(tint())
       // Fully diffused, so text passing behind doesn't compete with the surface's own
       optics { copy(depth = OpticalSizeValue.Fixed(1f)) }
