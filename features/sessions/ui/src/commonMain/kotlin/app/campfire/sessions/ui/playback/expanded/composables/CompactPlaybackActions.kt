@@ -22,7 +22,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.campfire.audioplayer.AudioPlayer
 import app.campfire.common.compose.icons.CampfireIcons
-import app.campfire.common.compose.icons.LocalPlatformSymbols
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.EditAudio
 import app.campfire.common.compose.icons.rounded.Pause
 import app.campfire.common.compose.icons.rounded.PlayArrow
@@ -106,20 +105,6 @@ internal fun CompactPlaybackActions(
   modifier: Modifier = Modifier,
   size: PlaybackActionSize = PlaybackActionSize.large(),
 ) {
-  if (LocalPlatformSymbols.current != null) {
-    GlassPlaybackActions(
-      state = state,
-      isInteracting = isInteracting,
-      onSkipPreviousClick = onSkipPreviousClick,
-      onRewindClick = onRewindClick,
-      onPlayPauseClick = onPlayPauseClick,
-      onForwardClick = onForwardClick,
-      onSkipNextClick = onSkipNextClick,
-      modifier = modifier,
-    )
-    return
-  }
-
   Row(
     modifier = modifier,
     verticalAlignment = Alignment.CenterVertically,
@@ -134,9 +119,9 @@ internal fun CompactPlaybackActions(
           minHeight = size.buttonSize,
         ),
     ) {
-      Icon(
+      PlatformIcon(
         CampfireIcons.Rounded.SkipPrevious,
-        modifier = Modifier.size(size.iconSize),
+        size = size.iconSize,
         contentDescription = stringResource(Res.string.action_skip_previous),
       )
     }
@@ -185,9 +170,9 @@ internal fun CompactPlaybackActions(
           minHeight = size.buttonSize,
         ),
     ) {
-      Icon(
+      PlatformIcon(
         CampfireIcons.Rounded.SkipNext,
-        modifier = Modifier.size(size.iconSize),
+        size = size.iconSize,
         contentDescription = stringResource(Res.string.action_skip_next),
       )
     }
@@ -253,13 +238,13 @@ private fun PlayPauseButton(
           strokeWidth = 4.dp,
         )
       } else {
-        Icon(
+        PlatformIcon(
           when (state) {
             PlayButtonState.Interacting -> CampfireIcons.Rounded.EditAudio
             PlayButtonState.Playing -> CampfireIcons.Rounded.Pause
             else -> CampfireIcons.Rounded.PlayArrow
           },
-          modifier = Modifier.size(iconSize),
+          size = iconSize,
           contentDescription = stringResource(Res.string.action_play_pause),
         )
       }

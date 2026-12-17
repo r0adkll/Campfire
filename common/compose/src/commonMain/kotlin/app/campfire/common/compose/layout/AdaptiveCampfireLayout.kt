@@ -91,7 +91,7 @@ fun AdaptiveCampfireLayout(
   wideRailNavigation: @Composable () -> Unit,
 
   content: @Composable () -> Unit,
-  playbackBarContent: @Composable BoxScope.() -> Unit,
+  playbackBarContent: @Composable BoxScope.(paneWidth: Dp) -> Unit,
   supportingContent: @Composable () -> Unit,
   showSupportingContent: Boolean,
   supportingContentWidth: Dp?,
@@ -102,6 +102,11 @@ fun AdaptiveCampfireLayout(
   snackbarHost: @Composable BoxScope.() -> Unit = {},
   /** Whether a swipe from the edge opens the drawer. One always closes it. */
   drawerSwipeEnabled: Boolean = true,
+  /**
+   * Whether the floating playback bar is drawn over the supporting pane, so that its player can cover
+   * the window. It's then given the pane's width, for the bar itself to keep clear of.
+   */
+  playbackBarCoversPane: Boolean = false,
   /** Closes the supporting pane whatever it shows, as when a workspace wants its room for now */
   hideSupportingContent: Boolean = false,
 ) {
@@ -134,7 +139,7 @@ fun AdaptiveCampfireLayout(
     val bottomPlaybackBar: @Composable ColumnScope.() -> Unit = {
       if (usesBottomPlaybackBar && isLoggedIn) {
         Box(modifier = Modifier.fillMaxWidth()) {
-          playbackBarContent()
+          playbackBarContent(0.dp)
         }
       }
     }
@@ -211,6 +216,8 @@ fun AdaptiveCampfireLayout(
             )
             val visiblePaneWidth = paneWidth * openFraction
 
+            val backdrop = rememberGlassBackdrop()
+
             Column(
               modifier = Modifier.padding(end = visiblePaneWidth),
             ) {
@@ -218,7 +225,6 @@ fun AdaptiveCampfireLayout(
                 LocalContentLayout provides ContentLayout.Root,
                 LocalSupportingContentState provides supportingContentState,
               ) {
-                val backdrop = rememberGlassBackdrop()
                 Box {
                   if (backdrop != null) {
                     Box(Modifier.fillMaxSize().glassSource(backdrop)) { content() }
@@ -226,9 +232,9 @@ fun AdaptiveCampfireLayout(
                     content()
                   }
 
-                  if (!usesBottomPlaybackBar) {
+                  if (!usesBottomPlaybackBar && !playbackBarCoversPane) {
                     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
-                      playbackBarContent()
+                      playbackBarContent(0.dp)
                     }
                   }
                 }
@@ -293,6 +299,16 @@ fun AdaptiveCampfireLayout(
                       .fillMaxHeight(),
                   )
                 }
+              }
+            }
+
+            if (!usesBottomPlaybackBar && playbackBarCoversPane) {
+              CompositionLocalProvider(
+                LocalContentLayout provides ContentLayout.Root,
+                LocalSupportingContentState provides supportingContentState,
+                LocalGlassBackdrop provides backdrop,
+              ) {
+                playbackBarContent(visiblePaneWidth)
               }
             }
           }

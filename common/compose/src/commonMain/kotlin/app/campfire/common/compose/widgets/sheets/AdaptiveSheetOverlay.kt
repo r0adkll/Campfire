@@ -95,7 +95,8 @@ class AdaptiveSheetOverlay<Model : Any, Result : Any>(
   override fun Content(navigator: OverlayNavigator<Result>) {
     // Read from inside the overlay, so a host that narrowed the size class for its own region --
     // the docked player does exactly that -- gets its region's verdict, not the window's.
-    val presentation = LocalWindowSizeClass.current.sheetPresentation()
+    val placement = LocalSheetPlacement.current
+    val presentation = placement?.presentation ?: LocalWindowSizeClass.current.sheetPresentation()
 
     CompositionLocalProvider(LocalSheetPresentation provides presentation) {
       when (presentation) {
@@ -108,13 +109,13 @@ class AdaptiveSheetOverlay<Model : Any, Result : Any>(
           content = content,
         ).Content(navigator)
 
-        SheetPresentation.Side -> SideSheet(navigator)
+        SheetPresentation.Side -> SideSheet(navigator, placement?.maxWidthFraction ?: SheetMaxWidthFraction)
       }
     }
   }
 
   @Composable
-  private fun SideSheet(navigator: OverlayNavigator<Result>) {
+  private fun SideSheet(navigator: OverlayNavigator<Result>, maxWidthFraction: Float) {
     val scope = rememberCoroutineScope()
     val currentNavigator by rememberUpdatedState(navigator)
 
@@ -170,7 +171,7 @@ class AdaptiveSheetOverlay<Model : Any, Result : Any>(
       // floating in a 700dp box would keep only a sliver of itself beside a 640dp sheet.
       val maxSheetWidth = minOf(
         SheetMaxWidth,
-        maxWidth * SheetMaxWidthFraction,
+        maxWidth * maxWidthFraction,
         maxWidth - MinScrimStrip,
       )
       val regionWidthPx = constraints.maxWidth.toFloat()

@@ -22,11 +22,13 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -34,8 +36,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.SystemSideInsets
+import app.campfire.common.compose.layout.LocalSupportingContentState
+import app.campfire.common.compose.layout.SupportingContentState
 import app.campfire.common.compose.layout.isLandscapePhone
+import app.campfire.common.compose.layout.isWidthAtLeastExpanded
 import app.campfire.common.compose.theme.colorScheme
+import app.campfire.common.compose.widgets.sheets.LocalSheetPlacement
+import app.campfire.common.compose.widgets.sheets.SheetPlacement
+import app.campfire.common.compose.widgets.sheets.SheetPresentation
 import app.campfire.core.di.ComponentHolder
 import app.campfire.core.di.UserScope
 import app.campfire.core.extensions.fluentIf
@@ -69,6 +77,10 @@ fun CampfirePlaybackBar(
   offset: Density.() -> IntOffset,
   navigator: Navigator,
   modifier: Modifier = Modifier,
+  /** Applied to the bar alone, and not to the player it opens into. */
+  collapsedModifier: Modifier = Modifier,
+  /** Whether the player takes up the whole window however large it is, and not just on phones. */
+  fillsWindow: Boolean = false,
   component: State<CampfirePlaybackBarComponent> = rememberCampfirePlaybackBarComponent(),
 ) {
   val comp by component
@@ -87,6 +99,8 @@ fun CampfirePlaybackBar(
       uiState = uiState,
       navigator = navigator,
       modifier = modifier,
+      collapsedModifier = collapsedModifier,
+      fillsWindow = fillsWindow,
     )
   }
 }
@@ -101,6 +115,10 @@ private fun CampfirePlaybackBar(
   uiState: PlaybackUiState,
   navigator: Navigator,
   modifier: Modifier = Modifier,
+  /** Applied to the bar alone, and not to the player it opens into. */
+  collapsedModifier: Modifier = Modifier,
+  /** Whether the player takes up the whole window however large it is, and not just on phones. */
+  fillsWindow: Boolean = false,
 ) = SharedTransitionLayout(modifier) {
   val windowSizeClass = LocalWindowSizeClass.current
 
@@ -151,7 +169,7 @@ private fun CampfirePlaybackBar(
           contentColor = sheetContentColor,
           onClick = { onExpansionChange(!expanded) },
           onDispose = { uiState.eventSink(PlaybackUiEvent.ClearSession) },
-          modifier = Modifier
+          modifier = collapsedModifier
             .windowInsetsPadding(SystemSideInsets)
             .padding(8.dp)
             .offset(offset)
@@ -159,26 +177,42 @@ private fun CampfirePlaybackBar(
               widthIn(max = 500.dp)
             },
         )
-        Expanded -> if (windowSizeClass.isLandscapePhone) {
-          scope.SmallExpandedPlaybackBar(
-            navigator = navigator,
-            session = uiState.session,
-            playbackState = uiState,
-            containerColor = sheetContainerColor,
-            contentColor = sheetContentColor,
-            onClose = { onExpansionChange(false) },
-            modifier = Modifier.fillMaxSize(),
-          )
-        } else {
-          scope.ExpandedPlaybackBar(
-            navigator = navigator,
-            session = uiState.session,
-            playbackState = uiState,
-            containerColor = sheetContainerColor,
-            contentColor = sheetContentColor,
-            onClose = { onExpansionChange(false) },
-            modifier = Modifier.fillMaxSize(),
-          )
+        Expanded -> CompositionLocalProvider(
+          LocalPlayerFillsWindow provides fillsWindow,
+          // Nothing is beside a player that covers the window
+          LocalSupportingContentState provides if (fillsWindow) {
+            SupportingContentState.Closed
+          } else {
+            LocalSupportingContentState.current
+          },
+          // Side by side, the cover stays in view and sheets keep to the controls' side of the fold
+          LocalSheetPlacement provides if (fillsWindow && windowSizeClass.isWidthAtLeastExpanded) {
+            SheetPlacement(SheetPresentation.Side, maxWidthFraction = HalfLessFold)
+          } else {
+            LocalSheetPlacement.current
+          },
+        ) {
+          if (windowSizeClass.isLandscapePhone) {
+            scope.SmallExpandedPlaybackBar(
+              navigator = navigator,
+              session = uiState.session,
+              playbackState = uiState,
+              containerColor = sheetContainerColor,
+              contentColor = sheetContentColor,
+              onClose = { onExpansionChange(false) },
+              modifier = Modifier.fillMaxSize(),
+            )
+          } else {
+            scope.ExpandedPlaybackBar(
+              navigator = navigator,
+              session = uiState.session,
+              playbackState = uiState,
+              containerColor = sheetContainerColor,
+              contentColor = sheetContentColor,
+              onClose = { onExpansionChange(false) },
+              modifier = Modifier.fillMaxSize(),
+            )
+          }
         }
       }
     }
@@ -209,3 +243,9 @@ internal val DefaultNonThemedContentColor: Color
 
 internal const val SharedBounds = "bounds"
 internal const val SharedImage = "image"
+
+/** See `fillsWindow` on [CampfirePlaybackBar]. */
+internal val LocalPlayerFillsWindow = staticCompositionLocalOf { false }
+
+/** One side of the open iPhone Duo, whose fold takes 40 of its 951 points. */
+private const val HalfLessFold = 0.48f

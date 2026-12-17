@@ -3,6 +3,7 @@
 
 package app.campfire.common.compose.widgets.sheets
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.window.core.layout.WindowSizeClass
 import app.campfire.common.compose.layout.isHeightCompact
@@ -36,3 +37,18 @@ fun WindowSizeClass.sheetPresentation(): SheetPresentation =
  * sheet bodies were written against.
  */
 val LocalSheetPresentation = compositionLocalOf { SheetPresentation.Bottom }
+
+/**
+ * A host's own say over the sheets opened in it, where the region's height alone picks the wrong
+ * presentation. The player filling an open iPhone Duo uses it to keep sheets on one side of the fold.
+ *
+ * @param maxWidthFraction the most of the region's width a side sheet takes
+ */
+@Immutable
+data class SheetPlacement(
+  val presentation: SheetPresentation,
+  val maxWidthFraction: Float,
+)
+
+/** The [SheetPlacement] of the surrounding host, or null to go by the region's size. */
+val LocalSheetPlacement = compositionLocalOf<SheetPlacement?> { null }

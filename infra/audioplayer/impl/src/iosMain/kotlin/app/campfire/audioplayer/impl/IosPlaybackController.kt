@@ -30,6 +30,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
+import platform.AVFAudio.AVAudioSessionModeDefault
+import platform.AVFAudio.AVAudioSessionRouteSharingPolicyLongFormAudio
 import platform.AVFAudio.AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
 import platform.AVFAudio.setActive
 
@@ -101,7 +103,14 @@ class IosPlaybackController(
   private fun activateAudioSession() {
     try {
       AVAudioSession.sharedInstance().apply {
-        setCategory(AVAudioSessionCategoryPlayback, null)
+        // Long-form is what lets AirPlay 2 speakers take the audio, and keeps it apart from system sounds
+        setCategory(
+          category = AVAudioSessionCategoryPlayback,
+          mode = AVAudioSessionModeDefault,
+          routeSharingPolicy = AVAudioSessionRouteSharingPolicyLongFormAudio,
+          options = 0u,
+          error = null,
+        )
         setActive(true, null)
       }
     } catch (e: Exception) {

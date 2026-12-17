@@ -21,21 +21,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -58,7 +60,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.campfire.audioplayer.model.EqualizerState
-import app.campfire.audioplayer.ui.cast.CastButton
 import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.layout.isLandscapePhone
 import app.campfire.common.compose.layout.isSupportingPaneEnabled
@@ -74,11 +75,11 @@ import app.campfire.sessions.ui.composables.RunningTimerAction
 import app.campfire.sessions.ui.composables.VolumeControl
 import app.campfire.sessions.ui.playback.DefaultNonThemedContentColor
 import app.campfire.sessions.ui.playback.DefaultNonThemedSheetColor
+import app.campfire.sessions.ui.playback.LocalPlayerFillsWindow
 import app.campfire.sessions.ui.playback.OutputDeviceUiState
 import app.campfire.sessions.ui.playback.PlaybackUiState
 import app.campfire.sessions.ui.playback.PlayerUiEvent
 import app.campfire.sessions.ui.playback.PlayerUiState
-import app.campfire.sessions.ui.playback.QueueUiEvent
 import app.campfire.sessions.ui.playback.QueueUiState
 import app.campfire.sessions.ui.playback.SharedBounds
 import app.campfire.sessions.ui.playback.SyncUiEvent
@@ -90,14 +91,13 @@ import app.campfire.sessions.ui.playback.expanded.composables.ActionColumn
 import app.campfire.sessions.ui.playback.expanded.composables.AvailableSyncButton
 import app.campfire.sessions.ui.playback.expanded.composables.BookTimeProgressIndicator
 import app.campfire.sessions.ui.playback.expanded.composables.ExpandedItemImage
-import app.campfire.sessions.ui.playback.expanded.composables.ExpandedPlaybackTopBar
 import app.campfire.sessions.ui.playback.expanded.composables.PlaybackActions
 import app.campfire.sessions.ui.playback.expanded.composables.PlaybackErrorText
 import app.campfire.sessions.ui.playback.expanded.composables.PlaybackQueueSwitcher
 import app.campfire.sessions.ui.playback.expanded.composables.PlaybackSeekBar
-import app.campfire.sessions.ui.playback.expanded.composables.PlayerCloseButton
+import app.campfire.sessions.ui.playback.expanded.composables.PlayerGlassBackdrop
+import app.campfire.sessions.ui.playback.expanded.composables.PlayerSheetTopBar
 import app.campfire.sessions.ui.playback.expanded.composables.TargetSyncContent
-import app.campfire.sessions.ui.player.HostedMiniPlayerAction
 import app.campfire.sessions.ui.sheets.bookmarks.BookmarkResult
 import app.campfire.sessions.ui.sheets.bookmarks.showBookmarksBottomSheet
 import app.campfire.sessions.ui.sheets.chapters.ChapterResult
@@ -183,6 +183,7 @@ internal fun SmallExpandedPlaybackBar(
   contentColor: Color = DefaultNonThemedContentColor,
 ) = with(sharedTransitionScope) {
   val windowSizeClass = LocalWindowSizeClass.current
+  val fillsWindow = LocalPlayerFillsWindow.current
   val scope = rememberCoroutineScope()
 
   // Motion Stuff
@@ -197,7 +198,7 @@ internal fun SmallExpandedPlaybackBar(
 
   val actualVerticalOffset = ExpandedVerticalOffsetFactor * easedOffset
   val actualHorizontalOffset = ExpandedHorizontalOffsetFactor * easedOffset
-  val actualCornerRadius = if (windowSizeClass.isSupportingPaneEnabled) {
+  val actualCornerRadius = if (!fillsWindow && windowSizeClass.isSupportingPaneEnabled) {
     ExpandedCornerRadiusFactor
   } else {
     ExpandedCornerRadiusFactor * easedOffset
@@ -235,7 +236,7 @@ internal fun SmallExpandedPlaybackBar(
         systemBarsPadding()
           .padding(top = 32.dp)
       }
-      .fluentIf(windowSizeClass.isLandscapePhone) {
+      .fluentIf(!fillsWindow && windowSizeClass.isLandscapePhone) {
         systemBarsPadding()
       }
       .padding(
@@ -247,59 +248,59 @@ internal fun SmallExpandedPlaybackBar(
     shadowElevation = ShadowElevation,
     tonalElevation = TonalElevation,
   ) {
-    Column {
-      var showQueue by remember { mutableStateOf(false) }
-      val hasQueue = queueState.queue.isNotEmpty()
-
-      ExpandedPlaybackTopBar(
-        hasQueue = hasQueue,
-        showQueue = showQueue,
-        onShowQueueChange = { showQueue = it },
-        onClearQueue = { queueState.eventSink(QueueUiEvent.ClearQueue) },
-        navigationIcon = { PlayerCloseButton(onClick = onClose) },
-        trailingActions = {
-          HostedMiniPlayerAction(onOpened = onClose)
-          CastButton()
-        },
-        containerColor = containerColor,
-        windowInsets = if (windowSizeClass.isSupportingPaneEnabled) {
-          WindowInsets(0.dp)
-        } else {
-          TopAppBarDefaults.windowInsets
-        },
-        queueButtonSize = ButtonDefaults.ExtraSmallContainerHeight,
-      )
-
-      PlaybackQueueSwitcher(
-        showQueue = showQueue && hasQueue,
-        queueState = queueState,
-        onQueueItemChosen = { showQueue = false },
-        modifier = Modifier.weight(1f),
-      ) {
-        SmallExpandedPlaybackContent(
-          overlayHost = overlayHost,
-          session = session,
-          playerState = playerState,
-          syncState = syncState,
-          itemValidation = itemValidation,
-          playbackHistoryEnabled = playbackHistoryEnabled,
-          volumeState = volumeState,
-          outputDeviceState = outputDeviceState,
-          onItemClick = { clicked ->
-            scope.launch {
-              onClose()
-              delay(ItemNavigationDelay)
-              navigator.goTo(
-                LibraryItemScreen(
-                  libraryItemId = clicked.libraryItem.id,
-                  episodeId = clicked.episodeId,
-                ),
-              )
-            }
+    PlayerGlassBackdrop(containerColor) {
+      Column(
+        Modifier.windowInsetsPadding(
+          if (fillsWindow) {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+          } else {
+            WindowInsets(0.dp)
           },
-          animatedVisibilityScope = animatedVisibilityScope,
-          modifier = Modifier.fillMaxSize(),
+        ),
+      ) {
+        var showQueue by remember { mutableStateOf(false) }
+        val hasQueue = queueState.queue.isNotEmpty()
+
+        PlayerSheetTopBar(
+          overlayHost = overlayHost,
+          queueState = queueState,
+          showQueue = showQueue,
+          onShowQueueChange = { showQueue = it },
+          onClose = onClose,
+          containerColor = containerColor,
         )
+
+        PlaybackQueueSwitcher(
+          showQueue = showQueue && hasQueue,
+          queueState = queueState,
+          onQueueItemChosen = { showQueue = false },
+          modifier = Modifier.weight(1f),
+        ) {
+          SmallExpandedPlaybackContent(
+            overlayHost = overlayHost,
+            session = session,
+            playerState = playerState,
+            syncState = syncState,
+            itemValidation = itemValidation,
+            playbackHistoryEnabled = playbackHistoryEnabled,
+            volumeState = volumeState,
+            outputDeviceState = outputDeviceState,
+            onItemClick = { clicked ->
+              scope.launch {
+                onClose()
+                delay(ItemNavigationDelay)
+                navigator.goTo(
+                  LibraryItemScreen(
+                    libraryItemId = clicked.libraryItem.id,
+                    episodeId = clicked.episodeId,
+                  ),
+                )
+              }
+            },
+            animatedVisibilityScope = animatedVisibilityScope,
+            modifier = Modifier.fillMaxSize(),
+          )
+        }
       }
     }
   }

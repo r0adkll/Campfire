@@ -30,6 +30,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,9 +52,14 @@ import app.campfire.common.compose.widgets.pagebar.PageAction
 import app.campfire.common.compose.widgets.pagebar.SystemPageActions
 import app.campfire.common.compose.widgets.pagebar.SystemPageBarState
 import app.campfire.common.compose.widgets.pagebar.SystemPageNavigation
+import app.campfire.sessions.ui.playback.LocalPlayerFillsWindow
+import app.campfire.sessions.ui.playback.QueueUiEvent
+import app.campfire.sessions.ui.playback.QueueUiState
+import app.campfire.sessions.ui.player.HostedMiniPlayerAction
 import campfire.features.sessions.ui.generated.resources.Res
 import campfire.features.sessions.ui.generated.resources.action_close
 import campfire.features.sessions.ui.generated.resources.action_queue
+import com.slack.circuit.overlay.OverlayHost
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -184,7 +191,59 @@ private val RailWidth = 56.dp
 /** The platform's bar for a player that fills the window, or null where the player draws its own buttons. */
 @Composable
 internal fun playerSystemPageBar(): SystemPageBarState? = LocalSystemPageBarState.current
-  ?.takeUnless { LocalWindowSizeClass.current.isSupportingPaneEnabled }
+  ?.takeIf { LocalPlayerFillsWindow.current }
+
+/** The [ExpandedPlaybackTopBar] of a player that opens over the app, with its buttons in the platform's bar if it has one. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun PlayerSheetTopBar(
+  overlayHost: OverlayHost,
+  queueState: QueueUiState,
+  showQueue: Boolean,
+  onShowQueueChange: (Boolean) -> Unit,
+  onClose: () -> Unit,
+  containerColor: Color,
+  modifier: Modifier = Modifier,
+) {
+  val windowSizeClass = LocalWindowSizeClass.current
+  val hasQueue = queueState.queue.isNotEmpty()
+
+  val pageBar = playerSystemPageBar()
+  if (pageBar != null) {
+    val isCovered = overlayHost.currentOverlayData != null
+    SideEffect { pageBar.isPlayerCovered = isCovered }
+    DisposableEffect(pageBar) {
+      onDispose { pageBar.isPlayerCovered = false }
+    }
+  }
+  // With its buttons beside the player and no queue to show, there's nothing left in the bar
+  val isEmpty = pageBar != null && pageBar.placement != SystemPageBarState.Placement.Top && !hasQueue
+
+  ExpandedPlaybackTopBar(
+    hasQueue = hasQueue,
+    showQueue = showQueue,
+    onShowQueueChange = onShowQueueChange,
+    onClearQueue = { queueState.eventSink(QueueUiEvent.ClearQueue) },
+    navigationIcon = { PlayerCloseButton(onClick = onClose, pageBar = pageBar) },
+    trailingActions = {
+      HostedMiniPlayerAction(onOpened = onClose)
+      if (pageBar != null) PlayerRouteAction(pageBar) else CastButton()
+    },
+    containerColor = containerColor,
+    windowInsets = if (windowSizeClass.isSupportingPaneEnabled && !LocalPlayerFillsWindow.current) {
+      WindowInsets(0.dp)
+    } else {
+      TopAppBarDefaults.windowInsets
+    },
+    queueButtonSize = ButtonDefaults.ExtraSmallContainerHeight,
+    expandedHeight = when {
+      isEmpty -> 0.dp
+      pageBar != null -> pageBar.topHeight
+      else -> TopAppBarDefaults.TopAppBarExpandedHeight
+    },
+    modifier = modifier,
+  )
+}
 
 /** AirPlay in the platform's bar. */
 @Composable

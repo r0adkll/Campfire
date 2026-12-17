@@ -18,8 +18,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,19 +28,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,11 +57,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.campfire.audioplayer.model.EqualizerState
-import app.campfire.audioplayer.ui.cast.CastButton
 import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.SystemSideInsets
 import app.campfire.common.compose.layout.isLandscapePhone
 import app.campfire.common.compose.layout.isSupportingPaneEnabled
+import app.campfire.common.compose.layout.isWidthAtLeastExpanded
+import app.campfire.common.compose.layout.isWidthAtLeastMedium
 import app.campfire.common.compose.theme.PaytoneOneFontFamily
 import app.campfire.common.compose.widgets.MarqueeText
 import app.campfire.common.compose.widgets.pagebar.SystemPageBarState
@@ -76,11 +74,11 @@ import app.campfire.sessions.ui.composables.OutputDeviceControl
 import app.campfire.sessions.ui.composables.VolumeControl
 import app.campfire.sessions.ui.playback.DefaultNonThemedContentColor
 import app.campfire.sessions.ui.playback.DefaultNonThemedSheetColor
+import app.campfire.sessions.ui.playback.LocalPlayerFillsWindow
 import app.campfire.sessions.ui.playback.OutputDeviceUiState
 import app.campfire.sessions.ui.playback.PlaybackUiState
 import app.campfire.sessions.ui.playback.PlayerUiEvent
 import app.campfire.sessions.ui.playback.PlayerUiState
-import app.campfire.sessions.ui.playback.QueueUiEvent
 import app.campfire.sessions.ui.playback.QueueUiState
 import app.campfire.sessions.ui.playback.SharedBounds
 import app.campfire.sessions.ui.playback.SyncUiEvent
@@ -95,21 +93,18 @@ import app.campfire.sessions.ui.playback.expanded.composables.CompactActionsCove
 import app.campfire.sessions.ui.playback.expanded.composables.CompactPlaybackActions
 import app.campfire.sessions.ui.playback.expanded.composables.DefaultThumbSize
 import app.campfire.sessions.ui.playback.expanded.composables.ExpandedItemImage
-import app.campfire.sessions.ui.playback.expanded.composables.ExpandedPlaybackTopBar
 import app.campfire.sessions.ui.playback.expanded.composables.PlaybackActionSize
 import app.campfire.sessions.ui.playback.expanded.composables.PlaybackActions
 import app.campfire.sessions.ui.playback.expanded.composables.PlaybackActionsFit
 import app.campfire.sessions.ui.playback.expanded.composables.PlaybackErrorText
 import app.campfire.sessions.ui.playback.expanded.composables.PlaybackQueueSwitcher
 import app.campfire.sessions.ui.playback.expanded.composables.PlaybackSeekBar
-import app.campfire.sessions.ui.playback.expanded.composables.PlayerCloseButton
 import app.campfire.sessions.ui.playback.expanded.composables.PlayerGlassBackdrop
-import app.campfire.sessions.ui.playback.expanded.composables.PlayerRouteAction
+import app.campfire.sessions.ui.playback.expanded.composables.PlayerSheetTopBar
 import app.campfire.sessions.ui.playback.expanded.composables.SmallThumbSize
 import app.campfire.sessions.ui.playback.expanded.composables.TargetSyncContent
 import app.campfire.sessions.ui.playback.expanded.composables.playerSystemPageBar
 import app.campfire.sessions.ui.playback.expanded.composables.rememberUseCompact
-import app.campfire.sessions.ui.player.HostedMiniPlayerAction
 import campfire.features.sessions.ui.generated.resources.Res
 import campfire.features.sessions.ui.generated.resources.misaligned_chapters_error_message
 import com.slack.circuit.overlay.ContentWithOverlays
@@ -191,6 +186,7 @@ internal fun ExpandedPlaybackBar(
   contentColor: Color = DefaultNonThemedContentColor,
 ) = with(sharedTransitionScope) {
   val windowSizeClass = LocalWindowSizeClass.current
+  val fillsWindow = LocalPlayerFillsWindow.current
   val scope = rememberCoroutineScope()
 
   // Motion Stuff
@@ -205,7 +201,7 @@ internal fun ExpandedPlaybackBar(
 
   val actualVerticalOffset = ExpandedVerticalOffsetFactor * easedOffset
   val actualHorizontalOffset = ExpandedHorizontalOffsetFactor * easedOffset
-  val actualCornerRadius = if (windowSizeClass.isSupportingPaneEnabled) {
+  val actualCornerRadius = if (!fillsWindow && windowSizeClass.isSupportingPaneEnabled) {
     ExpandedCornerRadiusFactor
   } else {
     ExpandedCornerRadiusFactor * easedOffset
@@ -244,7 +240,7 @@ internal fun ExpandedPlaybackBar(
           dragOffset = 0f
         },
       )
-      .fluentIf(windowSizeClass.isSupportingPaneEnabled || windowSizeClass.isLandscapePhone) {
+      .fluentIf(!fillsWindow && (windowSizeClass.isSupportingPaneEnabled || windowSizeClass.isLandscapePhone)) {
         systemBarsPadding()
       }
       .padding(
@@ -261,38 +257,13 @@ internal fun ExpandedPlaybackBar(
         var showQueue by remember { mutableStateOf(false) }
         val hasQueue = queueState.queue.isNotEmpty()
 
-        val pageBar = playerSystemPageBar()
-        if (pageBar != null) {
-          SideEffect { pageBar.isPlayerCovered = overlayHost.currentOverlayData != null }
-          DisposableEffect(pageBar) {
-            onDispose { pageBar.isPlayerCovered = false }
-          }
-        }
-        // With its buttons beside the player and no queue to show, there's nothing left in the bar
-        val isTopBarEmpty = pageBar != null && pageBar.placement != SystemPageBarState.Placement.Top && !hasQueue
-
-        ExpandedPlaybackTopBar(
-          hasQueue = hasQueue,
+        PlayerSheetTopBar(
+          overlayHost = overlayHost,
+          queueState = queueState,
           showQueue = showQueue,
           onShowQueueChange = { showQueue = it },
-          onClearQueue = { queueState.eventSink(QueueUiEvent.ClearQueue) },
-          navigationIcon = { PlayerCloseButton(onClick = onClose, pageBar = pageBar) },
-          trailingActions = {
-            HostedMiniPlayerAction(onOpened = onClose)
-            if (pageBar != null) PlayerRouteAction(pageBar) else CastButton()
-          },
+          onClose = onClose,
           containerColor = containerColor,
-          windowInsets = if (windowSizeClass.isSupportingPaneEnabled) {
-            WindowInsets(0.dp)
-          } else {
-            TopAppBarDefaults.windowInsets
-          },
-          queueButtonSize = ButtonDefaults.ExtraSmallContainerHeight,
-          expandedHeight = when {
-            isTopBarEmpty -> 0.dp
-            pageBar != null -> pageBar.topHeight
-            else -> TopAppBarDefaults.TopAppBarExpandedHeight
-          },
         )
 
         PlaybackQueueSwitcher(
@@ -301,31 +272,48 @@ internal fun ExpandedPlaybackBar(
           onQueueItemChosen = { showQueue = false },
           modifier = Modifier.weight(1f),
         ) {
-          ExpandedPlaybackContent(
-            overlayHost = overlayHost,
-            session = session,
-            playerState = playerState,
-            syncState = syncState,
-            itemValidation = itemValidation,
-            playbackHistoryEnabled = playbackHistoryEnabled,
-            volumeState = volumeState,
-            outputDeviceState = outputDeviceState,
-            onItemClick = { clicked ->
-              scope.launch {
-                onClose()
-                delay(ItemNavigationDelay)
-                navigator.goTo(
-                  LibraryItemScreen(
-                    libraryItemId = clicked.libraryItem.id,
-                    episodeId = clicked.episodeId,
-                  ),
-                )
-              }
-            },
-            animatedVisibilityScope = animatedVisibilityScope,
-            modifier = Modifier.fillMaxSize(),
-            freezeActionsLayout = isSheetDisplaced,
-          )
+          val onItemClick: (Session) -> Unit = { clicked ->
+            scope.launch {
+              onClose()
+              delay(ItemNavigationDelay)
+              navigator.goTo(
+                LibraryItemScreen(
+                  libraryItemId = clicked.libraryItem.id,
+                  episodeId = clicked.episodeId,
+                ),
+              )
+            }
+          }
+          if (fillsWindow && windowSizeClass.isWidthAtLeastExpanded) {
+            SideBySidePlaybackContent(
+              overlayHost = overlayHost,
+              session = session,
+              playerState = playerState,
+              syncState = syncState,
+              itemValidation = itemValidation,
+              playbackHistoryEnabled = playbackHistoryEnabled,
+              volumeState = volumeState,
+              outputDeviceState = outputDeviceState,
+              onItemClick = onItemClick,
+              animatedVisibilityScope = animatedVisibilityScope,
+              modifier = Modifier.fillMaxSize(),
+            )
+          } else {
+            ExpandedPlaybackContent(
+              overlayHost = overlayHost,
+              session = session,
+              playerState = playerState,
+              syncState = syncState,
+              itemValidation = itemValidation,
+              playbackHistoryEnabled = playbackHistoryEnabled,
+              volumeState = volumeState,
+              outputDeviceState = outputDeviceState,
+              onItemClick = onItemClick,
+              animatedVisibilityScope = animatedVisibilityScope,
+              modifier = Modifier.fillMaxSize(),
+              freezeActionsLayout = isSheetDisplaced,
+            )
+          }
         }
 
         Spacer(Modifier.navigationBarsPadding())
@@ -359,14 +347,13 @@ internal fun SharedTransitionScope.ExpandedPlaybackContent(
   /** Holds the current actions layout; see [rememberUseCompact]. */
   freezeActionsLayout: Boolean = false,
 ) {
-  // Stable across ticks, unlike playerState; callbacks capturing it keep their identity
-  val playerEvents = playerState.eventSink
-
   // On the closed iPhone Duo the clock and buttons run down one side, and only the cover has to keep
   // clear of them. It lines up with the titles and controls on the other.
   val isBesideBar = playerSystemPageBar()?.placement == SystemPageBarState.Placement.End
   val titleAlignment = if (isBesideBar) Alignment.Start else Alignment.CenterHorizontally
-  val titleTextAlign = if (isBesideBar) TextAlign.Start else TextAlign.Center
+
+  // The open iPhone Duo held upright has more width than the player needs
+  val isRoomy = LocalPlayerFillsWindow.current && LocalWindowSizeClass.current.isWidthAtLeastMedium
 
   val actionsFit = remember { PlaybackActionsFit() }
   val useCompactActions = actionsFit.rememberUseCompact(
@@ -403,6 +390,7 @@ internal fun SharedTransitionScope.ExpandedPlaybackContent(
             animatedVisibilityScope = animatedVisibilityScope,
             size = Dp.Unspecified,
             modifier = Modifier
+              .widthIn(max = if (isRoomy) 430.dp else Dp.Unspecified)
               .aspectRatio(1f)
               .clickable {
                 session?.let(onItemClick)
@@ -412,190 +400,258 @@ internal fun SharedTransitionScope.ExpandedPlaybackContent(
 
         Spacer(Modifier.height(16.dp))
 
-        // Chapter Title
-        MarqueeText(
-          text = playerState.metadata.title ?: session?.title ?: Session.TITLE_PLACEHOLDER,
-          scrollEnabled = playerState.scrollingTitlesEnabled,
-          textAlign = titleTextAlign,
-          style = MaterialTheme.typography.headlineMedium,
-          fontWeight = FontWeight.SemiBold,
-          fontFamily = PaytoneOneFontFamily,
-          autoSize = TextAutoSize.StepBased(
-            minFontSize = 18.sp,
-            maxFontSize = 28.sp,
-          ),
-          modifier = Modifier
-            .align(titleAlignment)
-            .padding(horizontal = 24.dp),
+        PlaybackTitles(
+          session = session,
+          playerState = playerState,
+          itemValidation = itemValidation,
+          alignment = titleAlignment,
         )
-
-        // Book Title
-        MarqueeText(
-          text = session?.libraryItem?.media?.metadata?.title ?: "",
-          scrollEnabled = playerState.scrollingTitlesEnabled,
-          textAlign = titleTextAlign,
-          style = MaterialTheme.typography.titleMedium,
-          autoSize = TextAutoSize.StepBased(
-            minFontSize = 14.sp,
-            maxFontSize = 16.sp,
-          ),
-          modifier = Modifier
-            .align(titleAlignment)
-            .padding(horizontal = 24.dp)
-            .alpha(50f),
-        )
-
-        // Book time progress
-        if (playerState.bookTimeEnabled && session?.episodeId == null) {
-          Spacer(Modifier.height(8.dp))
-          BookTimeProgressIndicator(session, playerState)
-          Spacer(Modifier.height(4.dp))
-        }
-
-        if (itemValidation is LibraryItemValidation.Error.InvalidChapters) {
-          Spacer(Modifier.height(4.dp))
-          Text(
-            text = stringResource(Res.string.misaligned_chapters_error_message),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.error,
-            fontStyle = FontStyle.Italic,
-            modifier = Modifier
-              .align(Alignment.CenterHorizontally)
-              .padding(horizontal = 64.dp),
-          )
-        }
-
-        if (playerState.error != null) {
-          Spacer(Modifier.height(4.dp))
-          PlaybackErrorText(
-            error = playerState.error,
-            modifier = Modifier
-              .align(Alignment.CenterHorizontally)
-              .padding(horizontal = 64.dp),
-          )
-        }
 
         Spacer(Modifier.height(16.dp))
       }
 
-      syncState.availableSync?.let { sync ->
-        AvailableSyncButton(
-          currentTime = sync.currentTime,
-          targetTime = sync.targetTime,
-          syncTimeInMillis = sync.syncTimeInMillis,
-          targetContent = {
-            sync.targetChapterTitle?.let { title ->
-              TargetSyncContent(title)
-            }
-          },
-          onClick = {
-            syncState.eventSink(SyncUiEvent.Sync)
-          },
-          modifier = Modifier
-            .align(Alignment.CenterHorizontally)
-            .padding(
-              horizontal = 16.dp,
-              vertical = 8.dp,
-            ),
+      Column(
+        Modifier
+          .align(Alignment.CenterHorizontally)
+          .fluentIf(isRoomy) { widthIn(max = ControlsMaxWidth) },
+      ) {
+        PlaybackControls(
+          playerState = playerState,
+          syncState = syncState,
+          useCompactActions = useCompactActions,
+          actionsModifier = actionsFit.actionsModifier(compact = useCompactActions),
         )
-      }
-
-      val interactionSource = remember { MutableInteractionSource() }
-      val isPressed by interactionSource.collectIsPressedAsState()
-      val isDragged by interactionSource.collectIsDraggedAsState()
-      val isInteracting = isPressed || isDragged
-
-      PlaybackSeekBar(
-        state = playerState.state,
-        currentTime = playerState.time,
-        currentDuration = playerState.duration,
-        playbackSpeed = playerState.speed,
-        onSeek = { percent ->
-          playerEvents(PlayerUiEvent.Seek.Percent(percent))
-        },
-        interactionSource = interactionSource,
-        waveEnabled = playerState.wavySliderEnabled,
-        thumbSize = if (playerState.bookTimeEnabled) {
-          SmallThumbSize
-        } else {
-          DefaultThumbSize
-        },
-      )
-
-      Spacer(Modifier.height(16.dp))
-
-      Box(actionsFit.actionsModifier(compact = useCompactActions)) {
-        if (useCompactActions) {
-          CompactPlaybackActions(
-            state = playerState.state,
-            isInteracting = isInteracting,
-            onSkipPreviousClick = {
-              playerEvents(PlayerUiEvent.PreviousClick)
-            },
-            onRewindClick = {
-              playerEvents(PlayerUiEvent.RewindClick)
-            },
-            onPlayPauseClick = {
-              playerEvents(PlayerUiEvent.PlayPauseClick)
-            },
-            onForwardClick = {
-              playerEvents(PlayerUiEvent.FastForwardClick)
-            },
-            onSkipNextClick = {
-              playerEvents(PlayerUiEvent.NextClick)
-            },
-            size = PlaybackActionSize.compact(),
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 24.dp),
-          )
-        } else {
-          PlaybackActions(
-            state = playerState.state,
-            isInteracting = isInteracting,
-            onSkipPreviousClick = {
-              playerEvents(PlayerUiEvent.PreviousClick)
-            },
-            onRewindClick = {
-              playerEvents(PlayerUiEvent.RewindClick)
-            },
-            onPlayPauseClick = {
-              playerEvents(PlayerUiEvent.PlayPauseClick)
-            },
-            onForwardClick = {
-              playerEvents(PlayerUiEvent.FastForwardClick)
-            },
-            onSkipNextClick = {
-              playerEvents(PlayerUiEvent.NextClick)
-            },
-          )
-        }
       }
     }
 
     Spacer(Modifier.height(8.dp))
 
-    val actions = rememberPlaybackOptionActions(
+    PlaybackTools(
       overlayHost = overlayHost,
       session = session,
       playerState = playerState,
-    )
-    ActionRow(
-      onBookmarksClick = actions.onBookmarksClick,
-      speedContent = actions.speedContent,
-      timerContent = actions.timerContent,
-      volumeContent = volumeState?.let { { VolumeControl(state = it) } },
-      outputDeviceContent = outputDeviceState?.let { { OutputDeviceControl(state = it) } },
-      onEqualizerClick = actions.onEqualizerClick,
-      showEqualizer = playerState.equalizer !is EqualizerState.Unsupported,
-      onChapterListClick = actions.onChapterListClick,
-      showChapters = session?.episodeId == null,
-      onDescriptionClick = actions.onDescriptionClick,
-      showDescription = session?.episodeId != null,
-      onHistoryClick = actions.onHistoryClick,
-      showHistory = playbackHistoryEnabled,
-      modifier = Modifier.height(72.dp),
+      playbackHistoryEnabled = playbackHistoryEnabled,
+      volumeState = volumeState,
+      outputDeviceState = outputDeviceState,
+      modifier = Modifier
+        .align(Alignment.CenterHorizontally)
+        .fluentIf(isRoomy) { widthIn(max = ControlsMaxWidth) },
     )
   }
+}
+
+/** The chapter and book titles, with whatever there is to say about the book under them. */
+@Composable
+internal fun ColumnScope.PlaybackTitles(
+  session: Session?,
+  playerState: PlayerUiState,
+  itemValidation: LibraryItemValidation,
+  alignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+) {
+  val textAlign = if (alignment == Alignment.Start) TextAlign.Start else TextAlign.Center
+
+  // Chapter Title
+  MarqueeText(
+    text = playerState.metadata.title ?: session?.title ?: Session.TITLE_PLACEHOLDER,
+    scrollEnabled = playerState.scrollingTitlesEnabled,
+    textAlign = textAlign,
+    style = MaterialTheme.typography.headlineMedium,
+    fontWeight = FontWeight.SemiBold,
+    fontFamily = PaytoneOneFontFamily,
+    autoSize = TextAutoSize.StepBased(
+      minFontSize = 18.sp,
+      maxFontSize = 28.sp,
+    ),
+    modifier = Modifier
+      .align(alignment)
+      .padding(horizontal = 24.dp),
+  )
+
+  // Book Title
+  MarqueeText(
+    text = session?.libraryItem?.media?.metadata?.title ?: "",
+    scrollEnabled = playerState.scrollingTitlesEnabled,
+    textAlign = textAlign,
+    style = MaterialTheme.typography.titleMedium,
+    autoSize = TextAutoSize.StepBased(
+      minFontSize = 14.sp,
+      maxFontSize = 16.sp,
+    ),
+    modifier = Modifier
+      .align(alignment)
+      .padding(horizontal = 24.dp)
+      .alpha(50f),
+  )
+
+  // Book time progress
+  if (playerState.bookTimeEnabled && session?.episodeId == null) {
+    Spacer(Modifier.height(8.dp))
+    BookTimeProgressIndicator(session, playerState)
+    Spacer(Modifier.height(4.dp))
+  }
+
+  if (itemValidation is LibraryItemValidation.Error.InvalidChapters) {
+    Spacer(Modifier.height(4.dp))
+    Text(
+      text = stringResource(Res.string.misaligned_chapters_error_message),
+      textAlign = TextAlign.Center,
+      style = MaterialTheme.typography.labelMedium,
+      color = MaterialTheme.colorScheme.error,
+      fontStyle = FontStyle.Italic,
+      modifier = Modifier
+        .align(Alignment.CenterHorizontally)
+        .padding(horizontal = 64.dp),
+    )
+  }
+
+  if (playerState.error != null) {
+    Spacer(Modifier.height(4.dp))
+    PlaybackErrorText(
+      error = playerState.error,
+      modifier = Modifier
+        .align(Alignment.CenterHorizontally)
+        .padding(horizontal = 64.dp),
+    )
+  }
+}
+
+/** The progress bar and the transport, under an offer to sync when there's progress to catch up on. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ColumnScope.PlaybackControls(
+  playerState: PlayerUiState,
+  syncState: SyncUiState,
+  useCompactActions: Boolean,
+  actionsModifier: Modifier = Modifier,
+) {
+  // Stable across ticks, unlike playerState; callbacks capturing it keep their identity
+  val playerEvents = playerState.eventSink
+
+  syncState.availableSync?.let { sync ->
+    AvailableSyncButton(
+      currentTime = sync.currentTime,
+      targetTime = sync.targetTime,
+      syncTimeInMillis = sync.syncTimeInMillis,
+      targetContent = {
+        sync.targetChapterTitle?.let { title ->
+          TargetSyncContent(title)
+        }
+      },
+      onClick = {
+        syncState.eventSink(SyncUiEvent.Sync)
+      },
+      modifier = Modifier
+        .align(Alignment.CenterHorizontally)
+        .padding(
+          horizontal = 16.dp,
+          vertical = 8.dp,
+        ),
+    )
+  }
+
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  val isDragged by interactionSource.collectIsDraggedAsState()
+  val isInteracting = isPressed || isDragged
+
+  PlaybackSeekBar(
+    state = playerState.state,
+    currentTime = playerState.time,
+    currentDuration = playerState.duration,
+    playbackSpeed = playerState.speed,
+    onSeek = { percent ->
+      playerEvents(PlayerUiEvent.Seek.Percent(percent))
+    },
+    interactionSource = interactionSource,
+    waveEnabled = playerState.wavySliderEnabled,
+    thumbSize = if (playerState.bookTimeEnabled) {
+      SmallThumbSize
+    } else {
+      DefaultThumbSize
+    },
+  )
+
+  Spacer(Modifier.height(16.dp))
+
+  Box(actionsModifier) {
+    if (useCompactActions) {
+      CompactPlaybackActions(
+        state = playerState.state,
+        isInteracting = isInteracting,
+        onSkipPreviousClick = {
+          playerEvents(PlayerUiEvent.PreviousClick)
+        },
+        onRewindClick = {
+          playerEvents(PlayerUiEvent.RewindClick)
+        },
+        onPlayPauseClick = {
+          playerEvents(PlayerUiEvent.PlayPauseClick)
+        },
+        onForwardClick = {
+          playerEvents(PlayerUiEvent.FastForwardClick)
+        },
+        onSkipNextClick = {
+          playerEvents(PlayerUiEvent.NextClick)
+        },
+        size = PlaybackActionSize.compact(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 24.dp),
+      )
+    } else {
+      PlaybackActions(
+        state = playerState.state,
+        isInteracting = isInteracting,
+        onSkipPreviousClick = {
+          playerEvents(PlayerUiEvent.PreviousClick)
+        },
+        onRewindClick = {
+          playerEvents(PlayerUiEvent.RewindClick)
+        },
+        onPlayPauseClick = {
+          playerEvents(PlayerUiEvent.PlayPauseClick)
+        },
+        onForwardClick = {
+          playerEvents(PlayerUiEvent.FastForwardClick)
+        },
+        onSkipNextClick = {
+          playerEvents(PlayerUiEvent.NextClick)
+        },
+      )
+    }
+  }
+}
+
+/** The row of things to do with what's playing. */
+@Composable
+internal fun PlaybackTools(
+  overlayHost: OverlayHost,
+  session: Session?,
+  playerState: PlayerUiState,
+  playbackHistoryEnabled: Boolean,
+  volumeState: VolumeUiState?,
+  outputDeviceState: OutputDeviceUiState?,
+  modifier: Modifier = Modifier,
+) {
+  val actions = rememberPlaybackOptionActions(
+    overlayHost = overlayHost,
+    session = session,
+    playerState = playerState,
+  )
+  ActionRow(
+    onBookmarksClick = actions.onBookmarksClick,
+    speedContent = actions.speedContent,
+    timerContent = actions.timerContent,
+    volumeContent = volumeState?.let { { VolumeControl(state = it) } },
+    outputDeviceContent = outputDeviceState?.let { { OutputDeviceControl(state = it) } },
+    onEqualizerClick = actions.onEqualizerClick,
+    showEqualizer = playerState.equalizer !is EqualizerState.Unsupported,
+    onChapterListClick = actions.onChapterListClick,
+    showChapters = session?.episodeId == null,
+    onDescriptionClick = actions.onDescriptionClick,
+    showDescription = session?.episodeId != null,
+    onHistoryClick = actions.onHistoryClick,
+    showHistory = playbackHistoryEnabled,
+    modifier = modifier.height(72.dp),
+  )
 }
