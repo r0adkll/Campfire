@@ -3,9 +3,11 @@
 
 package app.campfire.common.compose.widgets
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -28,6 +30,8 @@ import app.campfire.common.compose.layout.ContentLayout
 import app.campfire.common.compose.layout.LocalContentLayout
 import app.campfire.common.compose.layout.SupportingContentElevation
 import app.campfire.common.compose.theme.PaytoneOneFontFamily
+import app.campfire.common.compose.widgets.pagebar.SystemPageBarState
+import app.campfire.common.compose.widgets.pagebar.currentSystemPageBar
 
 /**
  * A common [TopAppBar] implementation for use across the entire app. This commonizes
@@ -41,7 +45,7 @@ fun CampfireTopAppBar(
   modifier: Modifier = Modifier,
   navigationIcon: @Composable () -> Unit = {},
   actions: @Composable RowScope.() -> Unit = {},
-  expandedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
+  expandedHeight: Dp = topAppBarHeight(),
   windowInsets: WindowInsets = CampfireTopAppBarInsets,
   contentPadding: PaddingValues = TopAppBarDefaults.ContentPadding,
   scrollBehavior: TopAppBarScrollBehavior? = null,
@@ -62,7 +66,10 @@ fun CampfireTopAppBar(
           fontFamily = PaytoneOneFontFamily,
         ),
       ) {
-        title()
+        // The platform's buttons sit at the top of its bar, not in the middle of it
+        Box(Modifier.padding(bottom = if (topPageBar() != null) 10.dp else 0.dp)) {
+          title()
+        }
       }
     },
     navigationIcon = navigationIcon,
@@ -163,3 +170,13 @@ fun CampfireLargeTopAppBar(
     modifier = modifier,
   )
 }
+
+/** The platform's own bar, where that holds the page's buttons over this one. */
+@Composable
+private fun topPageBar(): SystemPageBarState? = currentSystemPageBar()
+  ?.takeIf { it.placement == SystemPageBarState.Placement.Top }
+
+/** As tall as the platform's own bar, where that holds the page's buttons over this one. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun topAppBarHeight(): Dp = topPageBar()?.topHeight ?: TopAppBarDefaults.TopAppBarExpandedHeight

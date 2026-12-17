@@ -68,6 +68,9 @@ import app.campfire.common.compose.widgets.LibraryItemSharedTransitionKey
 import app.campfire.common.compose.widgets.LoadingListState
 import app.campfire.common.compose.widgets.NavigationBackButton
 import app.campfire.common.compose.widgets.adaptiveEnterAlwaysScrollBehavior
+import app.campfire.common.compose.widgets.pagebar.SystemPageBarState
+import app.campfire.common.compose.widgets.pagebar.currentSystemPageBar
+import app.campfire.common.compose.widgets.topAppBarHeight
 import app.campfire.core.coroutines.LoadState
 import app.campfire.core.di.UserScope
 import app.campfire.core.model.LibraryId
@@ -80,6 +83,7 @@ import app.campfire.core.model.UserId
 import app.campfire.core.model.preview.libraryItem
 import app.campfire.core.model.preview.mediaProgress
 import app.campfire.libraries.api.screen.LibraryItemScreen
+import app.campfire.libraries.ui.detail.composables.LibraryItemPageActions
 import app.campfire.libraries.ui.detail.composables.SwatchToolbar
 import app.campfire.libraries.ui.detail.composables.slots.ChapterContainerColor
 import app.campfire.libraries.ui.detail.composables.slots.ChapterHeaderSlot
@@ -149,6 +153,20 @@ fun LibraryItemContent(
   var showOverflowMenu by remember { mutableStateOf(false) }
   var showDeleteDialog by remember { mutableStateOf(false) }
 
+  val onItemAction: (ItemAction) -> Unit = { action ->
+    when (action) {
+      ItemAction.Edit, ItemAction.Match, ItemAction.ChangeCover ->
+        state.eventSink(LibraryItemUiEvent.EditClick(action.editorSection!!))
+      ItemAction.QuickMatch -> state.eventSink(LibraryItemUiEvent.QuickMatchClick)
+      ItemAction.Rescan -> {
+        Analytics.send(ActionEvent("rescan_item", Click))
+        state.eventSink(LibraryItemUiEvent.RescanClick)
+      }
+      ItemAction.PlaybackHistory -> state.eventSink(LibraryItemUiEvent.PlaybackHistoryClick)
+      ItemAction.Delete -> showDeleteDialog = true
+    }
+  }
+
   val snackBarHost = remember { SnackbarHostState() }
   val surfaceColor = MaterialTheme.colorScheme.surfaceColorAtElevation(LocalAbsoluteTonalElevation.current)
 
@@ -163,8 +181,15 @@ fun LibraryItemContent(
       }
     },
     topBar = {
+      val pageBar = currentSystemPageBar()
       CampfireTopAppBar(
         title = {},
+        // With its buttons beside the page there's nothing left in it
+        expandedHeight = if (pageBar != null && pageBar.placement != SystemPageBarState.Placement.Top) {
+          16.dp
+        } else {
+          topAppBarHeight()
+        },
         scrollBehavior = scrollBehavior,
         windowInsets = WindowInsets(),
         contentPadding = ScrollingTopAppBarInsets.asPaddingValues(),
@@ -173,7 +198,22 @@ fun LibraryItemContent(
             state.eventSink(LibraryItemUiEvent.OnBack)
           })
         },
-        actions = {
+        actions = actions@{
+          if (pageBar != null) {
+            LibraryItemPageActions(
+              pageBar = pageBar,
+              swatch = state.swatch,
+              itemActions = state.itemActions,
+              onColorClick = { state.eventSink(LibraryItemUiEvent.SeedColorChange(it)) },
+              onAddToCollectionClick = {
+                Analytics.send(ActionEvent("add_to_collection", Click))
+                showAddToCollectionDialog = true
+              }.takeIf { state.user.canEditCollections && state.libraryItem != null },
+              onItemAction = onItemAction,
+            )
+            return@actions
+          }
+
           AnimatedVisibility(
             visible = state.swatch != null,
             modifier = Modifier,
@@ -225,17 +265,7 @@ fun LibraryItemContent(
                 actions = state.itemActions,
                 onAction = { action ->
                   showOverflowMenu = false
-                  when (action) {
-                    ItemAction.Edit, ItemAction.Match, ItemAction.ChangeCover ->
-                      state.eventSink(LibraryItemUiEvent.EditClick(action.editorSection!!))
-                    ItemAction.QuickMatch -> state.eventSink(LibraryItemUiEvent.QuickMatchClick)
-                    ItemAction.Rescan -> {
-                      Analytics.send(ActionEvent("rescan_item", Click))
-                      state.eventSink(LibraryItemUiEvent.RescanClick)
-                    }
-                    ItemAction.PlaybackHistory -> state.eventSink(LibraryItemUiEvent.PlaybackHistoryClick)
-                    ItemAction.Delete -> showDeleteDialog = true
-                  }
+                  onItemAction(action)
                 },
                 onDismissRequest = { showOverflowMenu = false },
               )

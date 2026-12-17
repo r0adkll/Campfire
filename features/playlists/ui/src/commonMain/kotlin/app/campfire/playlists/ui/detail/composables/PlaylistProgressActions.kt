@@ -23,6 +23,11 @@ import app.campfire.common.compose.icons.rounded.MarkFinished
 import app.campfire.common.compose.icons.rounded.MoreVert
 import app.campfire.common.compose.icons.rounded.Replay
 import app.campfire.common.compose.widgets.IconButtonTooltip
+import app.campfire.common.compose.widgets.pagebar.PageAction
+import app.campfire.common.compose.widgets.pagebar.PageActionIcon
+import app.campfire.common.compose.widgets.pagebar.PageMenuItem
+import app.campfire.common.compose.widgets.pagebar.SystemPageActions
+import app.campfire.common.compose.widgets.pagebar.currentSystemPageBar
 import campfire.features.playlists.ui.generated.resources.Res
 import campfire.features.playlists.ui.generated.resources.action_more_actions
 import campfire.features.playlists.ui.generated.resources.dialog_action_cancel
@@ -55,6 +60,32 @@ internal fun PlaylistProgressMenu(
   onActionClick: (PlaylistProgressAction) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val pageBar = currentSystemPageBar()
+  if (pageBar != null) {
+    val finishedLabel = stringResource(Res.string.menu_item_mark_all_finished)
+    val notFinishedLabel = stringResource(Res.string.menu_item_mark_all_not_finished)
+    SystemPageActions(
+      pageBar = pageBar,
+      actions = listOf(
+        PageAction(
+          icon = PageActionIcon.More,
+          label = stringResource(Res.string.action_more_actions),
+          isEnabled = enabled,
+          menu = buildList {
+            if (unfinishedCount > 0) {
+              add(PageMenuItem(finishedLabel) { onActionClick(PlaylistProgressAction.MarkFinished) })
+            }
+            if (finishedCount > 0) {
+              add(PageMenuItem(notFinishedLabel) { onActionClick(PlaylistProgressAction.MarkNotFinished) })
+            }
+          },
+        ),
+      ),
+      modifier = modifier,
+    )
+    return
+  }
+
   var expanded by remember { mutableStateOf(false) }
 
   Box(modifier) {

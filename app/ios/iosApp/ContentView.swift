@@ -32,21 +32,30 @@ struct ComposeView: UIViewControllerRepresentable {
     func updateUIViewController(_: UIViewController, context _: Context) {}
 }
 
-/// Draws the app's tabs with the system tab bar, which iOS moves to the side of the iPhone Duo.
+/// Draws the app's tabs and its pages' buttons with the system bars, which iOS moves to the side of
+/// the iPhone Duo.
 ///
 /// Every tab shows the same Compose view controller, which does its own navigation. UIKit wants a
 /// view controller per tab, so each tab gets an empty slot and the selected one holds Compose.
 @available(iOS 26.0, *)
-private final class CampfireTabBarController: UITabBarController, UITabBarControllerDelegate, SystemTabBarHost {
+private final class CampfireTabBarController: UITabBarController, UITabBarControllerDelegate, SystemTabBarHost,
+    SystemPageBarHost
+{
     private let systemTabBar: SystemTabBar
+    private let systemPageBar: SystemPageBar
     private var compose: UIViewController!
     private var tabIds: [String] = []
+    private var navigationButtons: [SystemPageButton] = []
+    private var actionButtons: [SystemPageButton] = []
+    private var styleRegistration: UITraitChangeRegistration?
 
     init(component: HomeUiControllerComponent) {
         systemTabBar = component.systemTabBar
+        systemPageBar = component.systemPageBar
         super.init(nibName: nil, bundle: nil)
         // Compose reads the host when it's created
         systemTabBar.host = self
+        systemPageBar.host = self
         compose = component.uiViewControllerFactory()
         delegate = self
         // Signing in happens before there are any tabs to show
@@ -82,10 +91,186 @@ private final class CampfireTabBarController: UITabBarController, UITabBarContro
         return true
     }
 
-    private func makeTab(id: String, title: String, symbol: String) -> UITab {
-        UITab(title: title, image: UIImage(systemName: symbol), identifier: id) { [compose] _ in
-            ComposeSlot(compose: compose!)
+    func updateStyle(isDark: KotlinBoolean?) {
+        // On the view, as SwiftUI resets the controller's own
+        view.overrideUserInterfaceStyle = isDark.map { $0.boolValue ? .dark : .light } ?? .unspecified
+        passSystemStyleToCompose()
+    }
+
+    /// The app can be set to follow the system, so Compose still has to see the system's own style.
+    private func passSystemStyleToCompose() {
+        guard let window = view.window else { return }
+        compose.overrideUserInterfaceStyle = window.traitCollection.userInterfaceStyle
+    }
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        passSystemStyleToCompose()
+        guard styleRegistration == nil, let window = view.window else { return }
+        styleRegistration = window.registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
+            [weak self] (_: UIWindow, _: UITraitCollection) in self?.passSystemStyleToCompose()
         }
+    }
+
+    func updatePage(navigation: [SystemPageButton], actions: [SystemPageButton]) {
+        navigationButtons = navigation
+        actionButtons = actions
+        (selectedTab?.viewController as? PageNavigationController).map(showButtons)
+    }
+
+    fileprivate func showButtons(in page: PageNavigationController) {
+        page.show(navigation: navigationButtons, actions: actionButtons)
+    }
+
+    private func makeTab(id: String, title: String, symbol: String) -> UITab {
+        UITab(title: title, image: UIImage(systemName: symbol), identifier: id) { [compose, systemPageBar] _ in
+            PageNavigationController(content: ComposeSlot(compose: compose!), pageBar: systemPageBar)
+        }
+    }
+}
+
+/// Shows the page's buttons in a navigation bar over Compose. The pages draw their own titles and
+/// do their own navigation, so this only ever has the one view controller.
+@available(iOS 26.0, *)
+private final class PageNavigationController: UINavigationController {
+    private let pageBar: SystemPageBar
+
+    init(content: UIViewController, pageBar: SystemPageBar) {
+        self.pageBar = pageBar
+        super.init(navigationBarClass: PassthroughNavigationBar.self, toolbarClass: nil)
+        viewControllers = [content]
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithTransparentBackground()
+        navigationBar.standardAppearance = appearance
+        navigationBar.scrollEdgeAppearance = appearance
+        setNavigationBarHidden(true, animated: false)
+        #if compiler(>=6.4)
+            if #available(iOS 27.1, *) {
+                registerForTraitChanges(UITraitCollection.systemTraitsAffectingVerticalBarEdge) {
+                    (controller: PageNavigationController, _: UITraitCollection) in controller.reportPlacement()
+                }
+            }
+        #endif
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // Compose handles the swipe back, and these would take it first
+        interactivePopGestureRecognizer?.isEnabled = false
+        interactiveContentPopGestureRecognizer?.isEnabled = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        (tabBarController as? CampfireTabBarController)?.showButtons(in: self)
+    }
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        reportPlacement()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // The pages leave room for the bar themselves, so take back what it adds to their insets.
+        // Along the side it still adds a margin to the top.
+        let extra = isNavigationBarHidden ? 0 : max(0, navigationBar.frame.maxY - view.safeAreaInsets.top)
+        if let content = viewControllers.first, content.additionalSafeAreaInsets.top != -extra {
+            content.additionalSafeAreaInsets.top = -extra
+        }
+        reportPlacement()
+    }
+
+    func show(navigation: [SystemPageButton], actions: [SystemPageButton]) {
+        let item = viewControllers.first?.navigationItem
+        let navigationItems = navigation.enumerated().map { index, button in
+            makeItem(button, onMenuItem: { _ in }) { [pageBar] in pageBar.selectNavigation(index: Int32(index)) }
+        }
+        let actionItems = actions.enumerated().map { index, button in
+            makeItem(button, onMenuItem: { [pageBar] menuIndex in
+                pageBar.selectMenuItem(actionIndex: Int32(index), index: Int32(menuIndex))
+            }, onClick: { [pageBar] in pageBar.selectAction(index: Int32(index)) })
+        }
+        item?.leftBarButtonItems = navigationItems
+        // These run from the trailing edge
+        item?.rightBarButtonItems = actionItems.reversed()
+        // The iPhone Duo only moves the buttons of a visible bar to its side
+        setNavigationBarHidden(navigation.isEmpty && actions.isEmpty, animated: false)
+    }
+
+    private func makeItem(
+        _ button: SystemPageButton,
+        onMenuItem: @escaping (Int) -> Void,
+        onClick: @escaping () -> Void
+    ) -> UIBarButtonItem {
+        let image = UIImage(systemName: button.symbol)
+        let item: UIBarButtonItem
+        if button.menu.isEmpty {
+            item = UIBarButtonItem(image: image, primaryAction: UIAction { _ in onClick() })
+        } else {
+            item = UIBarButtonItem(image: image, menu: makeMenu(button.menu, onSelect: onMenuItem))
+        }
+        item.accessibilityLabel = button.label
+        item.isEnabled = button.isEnabled
+        #if compiler(>=6.4)
+            if #available(iOS 27.1, *) { item.axisBehavior = .verticalPreferred }
+        #endif
+        return item
+    }
+
+    private func makeMenu(_ items: [SystemPageMenuItem], onSelect: @escaping (Int) -> Void) -> UIMenu {
+        let actions = items.enumerated().map { index, item in
+            UIAction(
+                title: item.label,
+                image: item.color.flatMap {
+                    UIImage(systemName: "circle.fill")?.withTintColor($0, renderingMode: .alwaysOriginal)
+                },
+                attributes: item.isDestructive ? .destructive : []
+            ) { [weak self] _ in
+                self?.composeSlot?.isMenuOpen = false
+                onSelect(index)
+            }
+        }
+        let areSwatches = items.allSatisfy { $0.color != nil }
+        let menu = UIMenu(options: areSwatches ? [.displayAsPalette, .displayInline] : .displayInline, children: actions)
+        // Adds nothing to the menu. It's how UIKit says that one is opening.
+        let onOpen = UIDeferredMenuElement.uncached { [weak self] completion in
+            self?.composeSlot?.isMenuOpen = true
+            completion([])
+        }
+        return UIMenu(children: [menu, onOpen])
+    }
+
+    private var composeSlot: ComposeSlot? { viewControllers.first as? ComposeSlot }
+
+    private func reportPlacement() {
+        #if compiler(>=6.4)
+            if #available(iOS 27.1, *), traitCollection.verticalBarEdge != .unspecified {
+                pageBar.placeAtSide(isTrailing: traitCollection.verticalBarEdge == .trailing)
+                return
+            }
+        #endif
+        let height = navigationBar.intrinsicContentSize.height
+        pageBar.placeAtTop(height: height > 0 ? height : 54)
+    }
+}
+
+/// Only its buttons take touches. The rest of the bar lies over the page's title.
+@available(iOS 26.0, *)
+private final class PassthroughNavigationBar: UINavigationBar {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        var view = hit
+        while let current = view, current !== self {
+            if current is UIControl { return hit }
+            view = current.superview
+        }
+        return nil
     }
 }
 
@@ -93,9 +278,25 @@ private final class CampfireTabBarController: UITabBarController, UITabBarContro
 private final class ComposeSlot: UIViewController {
     private let compose: UIViewController
 
+    /// The touch that closes a menu reaches what's under it too, where Compose would take it as a
+    /// tap on the page. Until then this takes it instead.
+    var isMenuOpen = false {
+        didSet { menuShield.isHidden = !isMenuOpen }
+    }
+
+    private lazy var menuShield = MenuShield { [weak self] in self?.isMenuOpen = false }
+
     init(compose: UIViewController) {
         self.compose = compose
         super.init(nibName: nil, bundle: nil)
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        menuShield.isHidden = true
+        menuShield.frame = view.bounds
+        menuShield.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(menuShield)
     }
 
     @available(*, unavailable)
@@ -112,7 +313,26 @@ private final class ComposeSlot: UIViewController {
         addChild(compose)
         compose.view.frame = view.bounds
         compose.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(compose.view)
+        view.insertSubview(compose.view, belowSubview: menuShield)
         compose.didMove(toParent: self)
+    }
+}
+
+@available(iOS 26.0, *)
+private final class MenuShield: UIView {
+    private let onTouch: () -> Void
+
+    init(onTouch: @escaping () -> Void) {
+        self.onTouch = onTouch
+        super.init(frame: .zero)
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override func touchesBegan(_: Set<UITouch>, with _: UIEvent?) {
+        onTouch()
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import app.campfire.common.compose.theme.LocalUseDarkColors
 
 /** Creates the glass a platform draws its floating surfaces with. Only the iOS app provides one. */
 fun interface GlassFactory {
@@ -32,12 +33,13 @@ interface GlassBackdrop {
   /**
    * Draws glass behind the content it's applied to. [background] stands in wherever the [source]
    * draws nothing, so the glass looks the same over an empty page as over content. [tint] is the
-   * color the surface would have if it were solid. Both can read animating state. [outlined] draws
-   * a hairline around the shape.
+   * color the surface would have if it were solid. Both can read animating state. [isDark] is
+   * the app's theme, which can differ from the system's. [outlined] draws a hairline around the shape.
    */
   fun surface(
     shape: RoundedCornerShape,
     outlined: Boolean,
+    isDark: () -> Boolean,
     background: () -> Color,
     tint: () -> Color,
   ): Modifier
@@ -65,8 +67,15 @@ fun rememberGlassSurface(
   val backdrop = LocalGlassBackdrop.current
   val currentBackground by rememberUpdatedState(MaterialTheme.colorScheme.background)
   val currentTint by rememberUpdatedState(tint)
+  val isDark by rememberUpdatedState(LocalUseDarkColors.current)
   return remember(backdrop, shape, outlined) {
-    backdrop?.surface(shape, outlined, background = { currentBackground }, tint = { currentTint })
+    backdrop?.surface(
+      shape = shape,
+      outlined = outlined,
+      isDark = { isDark },
+      background = { currentBackground },
+      tint = { currentTint },
+    )
   }
 }
 

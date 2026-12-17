@@ -58,6 +58,11 @@ import app.campfire.common.compose.widgets.IconButtonTooltip
 import app.campfire.common.compose.widgets.LoadingListState
 import app.campfire.common.compose.widgets.NavigationBackButton
 import app.campfire.common.compose.widgets.adaptiveEnterAlwaysScrollBehavior
+import app.campfire.common.compose.widgets.pagebar.PageAction
+import app.campfire.common.compose.widgets.pagebar.PageActionIcon
+import app.campfire.common.compose.widgets.pagebar.PageMenuItem
+import app.campfire.common.compose.widgets.pagebar.SystemPageActions
+import app.campfire.common.compose.widgets.pagebar.currentSystemPageBar
 import app.campfire.common.screens.DownloadsScreen
 import app.campfire.core.coroutines.LoadState
 import app.campfire.core.di.UserScope
@@ -280,8 +285,29 @@ private fun DownloadsActions(
   onSettings: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val settingsLabel = stringResource(Res.string.action_download_settings)
+  val moreLabel = stringResource(Res.string.action_more_options)
+
+  val pageBar = currentSystemPageBar()
+  if (pageBar != null) {
+    val deleteFinishedLabel = stringResource(Res.string.action_delete_finished)
+    val deleteAllLabel = stringResource(Res.string.action_delete_all)
+    val deleteItems = listOfNotNull(
+      onDeleteFinished?.let { PageMenuItem(deleteFinishedLabel, isDestructive = true, onClick = it) },
+      onDeleteAll?.let { PageMenuItem(deleteAllLabel, isDestructive = true, onClick = it) },
+    )
+    SystemPageActions(
+      pageBar = pageBar,
+      actions = buildList {
+        add(PageAction(PageActionIcon.Settings, settingsLabel, onClick = onSettings))
+        if (deleteItems.isNotEmpty()) add(PageAction(PageActionIcon.More, moreLabel, menu = deleteItems))
+      },
+      modifier = modifier,
+    )
+    return
+  }
+
   Row(modifier) {
-    val settingsLabel = stringResource(Res.string.action_download_settings)
     IconButtonTooltip(text = settingsLabel) {
       IconButton(onClick = onSettings) {
         Icon(CampfireIcons.Rounded.Settings, contentDescription = settingsLabel)
@@ -290,7 +316,6 @@ private fun DownloadsActions(
 
     if (onDeleteFinished != null || onDeleteAll != null) {
       var expanded by remember { mutableStateOf(false) }
-      val moreLabel = stringResource(Res.string.action_more_options)
       Box {
         IconButtonTooltip(text = moreLabel) {
           IconButton(onClick = { expanded = true }) {

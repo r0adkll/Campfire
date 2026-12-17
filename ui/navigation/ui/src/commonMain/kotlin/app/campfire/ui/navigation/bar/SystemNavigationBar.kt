@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.di.rememberComponent
+import app.campfire.common.compose.theme.LocalUseDarkColors
 import app.campfire.core.reflect.instanceOf
 import app.campfire.ui.navigation.NavigationComponent
 import com.slack.circuit.runtime.screen.Screen
@@ -34,6 +35,7 @@ fun SystemNavigationBar(
   }
   val navigationItems = presenter.present()
   val selectedColor = MaterialTheme.colorScheme.primary
+  val isDark = LocalUseDarkColors.current
   val currentOnNavigationSelected by rememberUpdatedState(onNavigationSelected)
 
   // The system bar is part of the safe area, so the playback bar only has to clear that
@@ -46,6 +48,7 @@ fun SystemNavigationBar(
       .indexOfFirst { it.screen.instanceOf(selectedNavigation::class) }
       .coerceAtLeast(0)
     tabBar.selectedColor = selectedColor
+    tabBar.isDark = isDark
     tabBar.isHidden = hidden
     tabBar.onTabSelected = { index ->
       tabBar.tabs.getOrNull(index)?.let { currentOnNavigationSelected(it.screen) }
@@ -56,7 +59,10 @@ fun SystemNavigationBar(
 
   // Signed out, there is nowhere to navigate to
   DisposableEffect(tabBar) {
-    onDispose { tabBar.isHidden = true }
+    onDispose {
+      tabBar.isHidden = true
+      tabBar.isDark = null
+    }
   }
 }
 

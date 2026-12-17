@@ -135,7 +135,8 @@ fun UpcomingUi(
             }
           },
           modifier = Modifier
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .windowInsetsPadding(SystemSideInsets),
         )
       }
     },

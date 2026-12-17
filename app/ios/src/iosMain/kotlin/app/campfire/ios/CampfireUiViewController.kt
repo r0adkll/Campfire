@@ -12,12 +12,14 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.window.ComposeUIViewController
 import app.campfire.common.compose.glass.LocalGlassFactory
+import app.campfire.common.compose.widgets.pagebar.LocalSystemPageBarState
 import app.campfire.common.compose.window.LocalWindowScreenLauncher
 import app.campfire.common.compose.window.WindowScreenLauncher
 import app.campfire.common.root.CampfireContent
 import app.campfire.common.root.WindowScreenContent
 import app.campfire.core.navigation.DeepLink
 import app.campfire.ios.glass.HazeGlassFactory
+import app.campfire.ios.navigation.SystemPageBar
 import app.campfire.ios.navigation.SystemTabBar
 import app.campfire.ui.navigation.bar.LocalSystemTabBarState
 import dev.zacsweers.metro.Inject
@@ -30,15 +32,17 @@ class CampfireUiViewController(
   private val campfireContent: CampfireContent,
   private val windowScreenContent: WindowScreenContent,
   private val systemTabBar: SystemTabBar,
+  private val systemPageBar: SystemPageBar,
 ) {
   operator fun invoke(): UIViewController =
-    createUiViewController(campfireContent, windowScreenContent, systemTabBar)
+    createUiViewController(campfireContent, windowScreenContent, systemTabBar, systemPageBar)
 }
 
 private fun createUiViewController(
   campfireContent: CampfireContent,
   windowScreenContent: WindowScreenContent,
   systemTabBar: SystemTabBar,
+  systemPageBar: SystemPageBar,
 ): UIViewController = ComposeUIViewController {
   val uiViewController = LocalUIViewController.current
 
@@ -61,10 +65,12 @@ private fun createUiViewController(
   }
 
   systemTabBar.UpdateHostEffect()
+  systemPageBar.UpdateHostEffect()
 
   val systemTabBarState = systemTabBar.stateOrNull
   CompositionLocalProvider(
     LocalSystemTabBarState provides systemTabBarState,
+    LocalSystemPageBarState provides systemPageBar.stateOrNull,
     // Swift only attaches a tab bar where iOS draws its own bars as glass
     LocalGlassFactory provides HazeGlassFactory.takeIf { systemTabBarState != null },
     LocalUriHandler provides uriHandler,
