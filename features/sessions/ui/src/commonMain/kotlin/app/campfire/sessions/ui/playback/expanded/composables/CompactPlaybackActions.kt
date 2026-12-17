@@ -134,7 +134,7 @@ internal fun CompactPlaybackActions(
         .sizeIn(minHeight = size.buttonSize),
     ) {
       RewindIcon(
-        modifier = Modifier.size(size.iconSize),
+        size = size.iconSize,
       )
     }
 
@@ -157,7 +157,7 @@ internal fun CompactPlaybackActions(
         .sizeIn(minHeight = size.buttonSize),
     ) {
       ForwardIcon(
-        modifier = Modifier.size(size.iconSize),
+        size = size.iconSize,
       )
     }
 

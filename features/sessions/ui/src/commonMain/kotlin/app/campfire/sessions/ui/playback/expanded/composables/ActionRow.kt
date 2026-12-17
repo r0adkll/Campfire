@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.Bookmarks
 import app.campfire.common.compose.icons.rounded.Description
 import app.campfire.common.compose.icons.rounded.Equalizer
@@ -150,7 +151,7 @@ private fun ActionContent(
       IconButton(
         onClick = onBookmarksClick,
       ) {
-        Icon(CampfireIcons.Rounded.Bookmarks, contentDescription = bookmarksLabel)
+        PlatformIcon(CampfireIcons.Rounded.Bookmarks, contentDescription = bookmarksLabel)
       }
     }
   }
@@ -195,7 +196,7 @@ private fun ActionContent(
         IconButton(
           onClick = onChapterListClick,
         ) {
-          Icon(CampfireIcons.Rounded.List, contentDescription = chaptersLabel)
+          PlatformIcon(CampfireIcons.Rounded.List, contentDescription = chaptersLabel)
         }
       }
     }
@@ -211,7 +212,7 @@ private fun ActionContent(
         IconButton(
           onClick = onDescriptionClick,
         ) {
-          Icon(CampfireIcons.Rounded.Description, contentDescription = descriptionLabel)
+          PlatformIcon(CampfireIcons.Rounded.Description, contentDescription = descriptionLabel)
         }
       }
     }
@@ -227,7 +228,7 @@ private fun ActionContent(
         IconButton(
           onClick = onHistoryClick,
         ) {
-          Icon(CampfireIcons.Rounded.History, contentDescription = historyLabel)
+          PlatformIcon(CampfireIcons.Rounded.History, contentDescription = historyLabel)
         }
       }
     }

@@ -3,17 +3,16 @@
 
 package app.campfire.common.compose.widgets
 
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.ArrowBack
 import app.campfire.common.compose.icons.rounded.Close
 import app.campfire.common.compose.layout.ContentLayout
 import app.campfire.common.compose.layout.LocalContentLayout
 import app.campfire.common.compose.widgets.pagebar.PageAction
-import app.campfire.common.compose.widgets.pagebar.PageActionIcon
 import app.campfire.common.compose.widgets.pagebar.SystemPageNavigation
 import app.campfire.common.compose.widgets.pagebar.currentSystemPageBar
 import campfire.common.compose.generated.resources.Res
@@ -35,12 +34,14 @@ fun NavigationBackButton(
 ) {
   val inDetailPane = LocalContentLayout.current == ContentLayout.Supporting
   val label = stringResource(if (inDetailPane) Res.string.action_close else Res.string.action_back)
+  val icon = if (inDetailPane) CampfireIcons.Rounded.Close else CampfireIcons.Rounded.ArrowBack
+
   val pageBar = currentSystemPageBar()
   if (pageBar != null) {
     SystemPageNavigation(
       pageBar = pageBar,
       action = PageAction(
-        icon = if (inDetailPane) PageActionIcon.Close else PageActionIcon.Back,
+        icon = icon,
         label = label,
         onClick = onClick,
       ),
@@ -50,10 +51,7 @@ fun NavigationBackButton(
   }
   IconButtonTooltip(text = label, modifier = modifier) {
     IconButton(onClick = onClick) {
-      Icon(
-        if (inDetailPane) CampfireIcons.Rounded.Close else CampfireIcons.Rounded.ArrowBack,
-        contentDescription = label,
-      )
+      PlatformIcon(icon, contentDescription = label)
     }
   }
 }

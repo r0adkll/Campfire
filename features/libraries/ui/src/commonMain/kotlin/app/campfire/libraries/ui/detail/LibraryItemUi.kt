@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalAbsoluteTonalElevation
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -54,6 +53,7 @@ import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.ScrollingTopAppBarInsets
 import app.campfire.common.compose.currentWindowSizeClass
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.LibraryAdd
 import app.campfire.common.compose.icons.rounded.MoreVert
 import app.campfire.common.compose.layout.ContentLayout
@@ -237,7 +237,7 @@ fun LibraryItemContent(
                   showAddToCollectionDialog = true
                 },
               ) {
-                Icon(
+                PlatformIcon(
                   CampfireIcons.Rounded.LibraryAdd,
                   contentDescription = addToCollectionLabel,
                 )
@@ -254,7 +254,7 @@ fun LibraryItemContent(
                   onClick = { showOverflowMenu = true },
                   modifier = Modifier.testTag("item_actions_button"),
                 ) {
-                  Icon(
+                  PlatformIcon(
                     CampfireIcons.Rounded.MoreVert,
                     contentDescription = moreActionsLabel,
                   )

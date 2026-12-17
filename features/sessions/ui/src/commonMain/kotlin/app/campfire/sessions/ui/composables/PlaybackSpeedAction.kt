@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.Speed
 import app.campfire.common.compose.widgets.IconButtonTooltip
 import app.campfire.core.extensions.readableHundredths
@@ -41,7 +41,7 @@ fun PlaybackSpeedAction(
       IconButton(
         onClick = onClick,
       ) {
-        Icon(CampfireIcons.Rounded.Speed, contentDescription = label)
+        PlatformIcon(CampfireIcons.Rounded.Speed, contentDescription = label)
       }
     }
   } else {

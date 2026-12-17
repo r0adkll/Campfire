@@ -10,7 +10,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -24,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.campfire.common.compose.icons.PlatformIcon
 
 private const val SweepDurationMillis = 1_400
 private const val FadeDurationMillis = 400
@@ -74,8 +74,8 @@ internal fun InProgressIcon(
     Modifier
   }
 
-  Icon(
-    imageVector = imageVector,
+  PlatformIcon(
+    icon = imageVector,
     contentDescription = contentDescription,
     modifier = modifier.then(sweepModifier),
   )

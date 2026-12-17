@@ -229,24 +229,13 @@ private final class PageNavigationController: UINavigationController {
                 title: item.label,
                 image: item.color.flatMap {
                     UIImage(systemName: "circle.fill")?.withTintColor($0, renderingMode: .alwaysOriginal)
-                },
+                } ?? item.symbol.flatMap { UIImage(systemName: $0) },
                 attributes: item.isDestructive ? .destructive : []
-            ) { [weak self] _ in
-                self?.composeSlot?.isMenuOpen = false
-                onSelect(index)
-            }
+            ) { _ in onSelect(index) }
         }
         let areSwatches = items.allSatisfy { $0.color != nil }
-        let menu = UIMenu(options: areSwatches ? [.displayAsPalette, .displayInline] : .displayInline, children: actions)
-        // Adds nothing to the menu. It's how UIKit says that one is opening.
-        let onOpen = UIDeferredMenuElement.uncached { [weak self] completion in
-            self?.composeSlot?.isMenuOpen = true
-            completion([])
-        }
-        return UIMenu(children: [menu, onOpen])
+        return UIMenu(options: areSwatches ? .displayAsPalette : [], children: actions)
     }
-
-    private var composeSlot: ComposeSlot? { viewControllers.first as? ComposeSlot }
 
     private func reportPlacement() {
         #if compiler(>=6.4)
@@ -278,13 +267,7 @@ private final class PassthroughNavigationBar: UINavigationBar {
 private final class ComposeSlot: UIViewController {
     private let compose: UIViewController
 
-    /// The touch that closes a menu reaches what's under it too, where Compose would take it as a
-    /// tap on the page. Until then this takes it instead.
-    var isMenuOpen = false {
-        didSet { menuShield.isHidden = !isMenuOpen }
-    }
-
-    private lazy var menuShield = MenuShield { [weak self] in self?.isMenuOpen = false }
+    private let menuShield = MenuShield()
 
     init(compose: UIViewController) {
         self.compose = compose
@@ -293,7 +276,6 @@ private final class ComposeSlot: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        menuShield.isHidden = true
         menuShield.frame = view.bounds
         menuShield.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(menuShield)
@@ -318,21 +300,14 @@ private final class ComposeSlot: UIViewController {
     }
 }
 
+/// Lies over Compose, and takes touches only while a menu is open. The touch that closes a menu
+/// reaches what's under it too, where Compose would take it as a tap on the page.
 @available(iOS 26.0, *)
 private final class MenuShield: UIView {
-    private let onTouch: () -> Void
+    override func point(inside _: CGPoint, with _: UIEvent?) -> Bool { isMenuOpen }
 
-    init(onTouch: @escaping () -> Void) {
-        self.onTouch = onTouch
-        super.init(frame: .zero)
-    }
-
-    @available(*, unavailable)
-    required init?(coder _: NSCoder) {
-        fatalError("init(coder:) is not supported")
-    }
-
-    override func touchesBegan(_: Set<UITouch>, with _: UIEvent?) {
-        onTouch()
+    /// UIKit only tells the bar button itself about its menu, so look for the menu's own view
+    private var isMenuOpen: Bool {
+        window?.subviews.contains { String(describing: type(of: $0)).contains("ContextMenu") } == true
     }
 }

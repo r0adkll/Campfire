@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.IconToggleButtonShapes
@@ -42,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.Close
 import app.campfire.common.compose.icons.rounded.Palette
 import app.campfire.common.compose.widgets.IconButtonTooltip
@@ -134,7 +134,7 @@ internal fun SwatchToolbar(
           checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
       ) {
-        Icon(
+        PlatformIcon(
           if (expanded) CampfireIcons.Rounded.Close else CampfireIcons.Rounded.Palette,
           contentDescription = toggleLabel,
         )

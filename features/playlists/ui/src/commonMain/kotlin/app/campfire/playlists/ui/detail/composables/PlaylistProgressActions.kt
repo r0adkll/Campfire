@@ -19,12 +19,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.MarkFinished
 import app.campfire.common.compose.icons.rounded.MoreVert
 import app.campfire.common.compose.icons.rounded.Replay
 import app.campfire.common.compose.widgets.IconButtonTooltip
 import app.campfire.common.compose.widgets.pagebar.PageAction
-import app.campfire.common.compose.widgets.pagebar.PageActionIcon
 import app.campfire.common.compose.widgets.pagebar.PageMenuItem
 import app.campfire.common.compose.widgets.pagebar.SystemPageActions
 import app.campfire.common.compose.widgets.pagebar.currentSystemPageBar
@@ -68,7 +68,7 @@ internal fun PlaylistProgressMenu(
       pageBar = pageBar,
       actions = listOf(
         PageAction(
-          icon = PageActionIcon.More,
+          icon = CampfireIcons.Rounded.MoreVert,
           label = stringResource(Res.string.action_more_actions),
           isEnabled = enabled,
           menu = buildList {
@@ -95,7 +95,7 @@ internal fun PlaylistProgressMenu(
         onClick = { expanded = true },
         enabled = enabled,
       ) {
-        Icon(
+        PlatformIcon(
           CampfireIcons.Rounded.MoreVert,
           contentDescription = moreActionsLabel,
         )

@@ -8,14 +8,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
-import app.campfire.common.compose.icons.CampfireIcons
-import app.campfire.common.compose.icons.outline.Podcasts
-import app.campfire.common.screens.AuthorsScreen
-import app.campfire.common.screens.HomeScreen
-import app.campfire.common.screens.SeriesScreen
 import app.campfire.core.di.UiScope
-import app.campfire.playlists.api.screen.PlaylistsScreen
-import app.campfire.podcasts.api.screen.LatestEpisodesScreen
+import app.campfire.ios.icons.sfSymbol
 import app.campfire.ui.navigation.HomeNavigationItem
 import app.campfire.ui.navigation.bar.SystemTabBarState
 import dev.zacsweers.metro.Inject
@@ -83,19 +77,7 @@ class SystemTabBar {
 private fun HomeNavigationItem.toSystemTab(): SystemTab = SystemTab(
   id = label,
   title = label,
-  symbol = when (screen) {
-    is HomeScreen -> "house"
-    is LatestEpisodesScreen -> "list.bullet"
-    is SeriesScreen -> "square.stack"
-    is AuthorsScreen -> "person.2"
-    is PlaylistsScreen -> "list.bullet.rectangle"
-    // Podcast libraries show the library screen as Shows
-    else -> if (iconImageVector == CampfireIcons.Outline.Podcasts) {
-      "dot.radiowaves.left.and.right"
-    } else {
-      "books.vertical"
-    }
-  },
+  symbol = checkNotNull(iconImageVector.sfSymbol) { "No symbol for ${iconImageVector.name}" },
 )
 
 internal fun Color.toUIColor(): UIColor? = if (isSpecified) {
