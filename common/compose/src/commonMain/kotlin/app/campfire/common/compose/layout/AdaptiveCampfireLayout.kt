@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,11 +46,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import app.campfire.common.compose.LocalWindowSizeClass
+import app.campfire.common.compose.SupportingPaneSideInsets
 import app.campfire.common.compose.glass.LocalGlassBackdrop
 import app.campfire.common.compose.glass.glassSource
 import app.campfire.common.compose.glass.rememberGlassBackdrop
@@ -181,7 +185,9 @@ fun AdaptiveCampfireLayout(
               (supportingContentWidth ?: windowSizeClass.SupportingContentWidth)
                 .coerceIn(SupportingContentMinWidth, maxPaneWidth)
             } else {
-              windowSizeClass.SupportingContentWidth
+              // The pane runs under whatever iOS keeps at the side, so it needs that much more room
+              windowSizeClass.SupportingContentWidth +
+                SupportingPaneSideInsets.asPaddingValues().calculateEndPadding(LocalLayoutDirection.current)
             }
             var draggedPaneWidth by remember(supportingContentWidth) { mutableStateOf<Dp?>(null) }
             val paneWidth = draggedPaneWidth ?: basePaneWidth

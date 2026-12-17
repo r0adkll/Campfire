@@ -5,8 +5,11 @@ package app.campfire.home.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -23,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.CampfireWindowInsets
+import app.campfire.common.compose.SystemSideInsets
 import app.campfire.common.compose.glass.LocalGlassBackdrop
 import app.campfire.common.compose.glass.glassSource
 import app.campfire.common.compose.glass.rememberGlassBackdrop
@@ -80,7 +84,9 @@ fun HomeScreen(
       }
     },
     modifier = modifier.nestedScroll(appBarBehavior.nestedScrollConnection),
-    contentWindowInsets = CampfireWindowInsets,
+    // Shelves scroll sideways, so on iOS they run on under whatever the system keeps at the side, and
+    // pad their own content clear of it
+    contentWindowInsets = CampfireWindowInsets.exclude(SystemSideInsets),
   ) { paddingValues ->
     val pullToRefreshState = rememberPullToRefreshState()
     PullToRefreshBox(
@@ -101,7 +107,11 @@ fun HomeScreen(
       },
     ) {
       when (val feed = state.homeFeed) {
-        FeedResponse.Loading -> LoadingListState(Modifier.padding(paddingValues))
+        FeedResponse.Loading -> LoadingListState(
+          Modifier
+            .padding(paddingValues)
+            .windowInsetsPadding(SystemSideInsets),
+        )
         is FeedResponse.Error -> {
           val reason = when (feed) {
             is FeedResponse.Error.Exception ->
@@ -113,7 +123,9 @@ fun HomeScreen(
           }
           ErrorListState(
             stringResource(Res.string.home_feed_load_error, reason),
-            modifier = Modifier.padding(paddingValues),
+            modifier = Modifier
+              .padding(paddingValues)
+              .windowInsetsPadding(SystemSideInsets),
           )
         }
 
@@ -177,6 +189,8 @@ private fun LoadedState(
   contentPadding: PaddingValues = PaddingValues(),
   state: LazyListState = rememberLazyListState(),
 ) {
+  val sidePadding = SystemSideInsets.asPaddingValues()
+
   LazyColumn(
     state = state,
     modifier = modifier,
@@ -191,6 +205,7 @@ private fun LoadedState(
         onViewAllUpcomingClick = onViewAllUpcomingClick,
         offlineStatus = offlineStatus,
         progressStatus = progressStatus,
+        sidePadding = sidePadding,
       )
     }
   }

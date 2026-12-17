@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -45,6 +44,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.CampfireWindowInsets
 import app.campfire.common.compose.OverlappedNavigationBarInsets
+import app.campfire.common.compose.ScrollingTopAppBarInsets
 import app.campfire.common.compose.extensions.plus
 import app.campfire.common.compose.permission.PermissionState
 import app.campfire.common.compose.permission.rememberPostNotificationPermissionState
@@ -290,7 +290,7 @@ private fun PlaylistTopBar(
     actions = actions,
     scrollBehavior = scrollBehavior,
     windowInsets = WindowInsets(),
-    contentPadding = WindowInsets.statusBars.asPaddingValues(),
+    contentPadding = ScrollingTopAppBarInsets.asPaddingValues(),
     navigationIcon = {
       NavigationBackButton(onClick = onBack)
     },

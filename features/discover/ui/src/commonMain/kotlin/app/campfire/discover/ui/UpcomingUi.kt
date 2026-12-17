@@ -19,8 +19,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -46,6 +46,8 @@ import app.campfire.bookinfo.api.ProviderSeriesEntry
 import app.campfire.bookinfo.api.UpcomingRelease
 import app.campfire.common.compose.CampfireWindowInsets
 import app.campfire.common.compose.LocalWindowSizeClass
+import app.campfire.common.compose.ScrollingTopAppBarInsets
+import app.campfire.common.compose.SystemSideInsets
 import app.campfire.common.compose.currentWindowSizeClass
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.rounded.Radar
@@ -95,7 +97,7 @@ fun UpcomingUi(
           NavigationBackButton(onClick = { state.eventSink(UpcomingUiEvent.Back) })
         },
         windowInsets = WindowInsets(),
-        contentPadding = WindowInsets.statusBars.asPaddingValues(),
+        contentPadding = ScrollingTopAppBarInsets.asPaddingValues(),
         scrollBehavior = scrollBehavior,
       )
     },
@@ -145,7 +147,8 @@ fun UpcomingUi(
 
     Column(
       modifier = Modifier
-        .fillMaxSize(),
+        .fillMaxSize()
+        .windowInsetsPadding(SystemSideInsets),
     ) {
       Spacer(Modifier.height(paddingValues.calculateTopPadding()))
 

@@ -54,8 +54,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.campfire.common.compose.CampfireWindowInsets
 import app.campfire.common.compose.LocalWindowChromeInsets
+import app.campfire.common.compose.SystemSideInsets
 import app.campfire.common.compose.extensions.plus
 import app.campfire.common.compose.glass.rememberGlassSurface
 import app.campfire.common.compose.icons.CampfireIcons
@@ -65,7 +65,6 @@ import app.campfire.common.compose.icons.rounded.Search
 import app.campfire.common.compose.widgets.IconButtonTooltip
 import app.campfire.common.compose.widgets.UpdateIndicator
 import app.campfire.search.api.ui.SearchComponent
-import app.campfire.ui.navigation.bar.LocalSystemTabBarState
 import app.campfire.ui.theming.api.widgets.ThemeIconContent
 import campfire.ui.appbar.generated.resources.Res
 import campfire.ui.appbar.generated.resources.action_back
@@ -214,13 +213,6 @@ private fun CampfireSearchAppBar(
       )
     }
 
-  // The system tab bar can sit on either side of the screen, and the side it's on is a safe area
-  val sideInsets = if (LocalSystemTabBarState.current != null) {
-    CampfireWindowInsets.only(WindowInsetsSides.Horizontal)
-  } else {
-    WindowInsets()
-  }
-
   val glass = rememberGlassSurface(
     shape = GlassShape,
     tint = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -253,7 +245,7 @@ private fun CampfireSearchAppBar(
     contentPadding = SearchBarDefaults.windowInsets
       .add(LocalWindowChromeInsets.current)
       .only(WindowInsetsSides.Top)
-      .add(sideInsets)
+      .add(SystemSideInsets)
       .asPaddingValues() + PaddingValues(horizontal = 8.dp),
   )
 

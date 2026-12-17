@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material3.ScaffoldDefaults
@@ -24,6 +25,8 @@ import app.campfire.common.compose.layout.usesBottomPlaybackBar
 import app.campfire.common.compose.session.LocalHasPlaybackSession
 import app.campfire.common.compose.session.LocalPlaybackBarHidden
 import app.campfire.common.compose.session.LocalPlayerDocked
+import app.campfire.core.Platform
+import app.campfire.core.currentPlatform
 
 /**
  * Common set of window insets to use for Campfire scaffolds to adjust according to
@@ -82,11 +85,37 @@ internal val HorizontalSafeInsets: WindowInsets
       }
     }
 
-    // Union rather than add, so a cutout that overlaps the system bars is only counted once.
-    return WindowInsets.systemBars
-      .union(WindowInsets.displayCutout)
-      .only(sides)
+    return horizontalSafeInsets(sides)
   }
+
+// Union rather than add, so a cutout that overlaps the system bars is only counted once.
+@Composable
+private fun horizontalSafeInsets(sides: WindowInsetsSides): WindowInsets = WindowInsets.systemBars
+  .union(WindowInsets.displayCutout)
+  .only(sides)
+
+/**
+ * The sides of the screen iOS keeps for itself: the notch in landscape, and on the iPhone Duo the
+ * clock and tab bar, which iOS stacks along one edge. Like [HorizontalSafeInsets], only the sides
+ * the calling content touches count. Always zero on other platforms.
+ */
+val SystemSideInsets: WindowInsets
+  @Composable get() = if (currentPlatform == Platform.IOS) HorizontalSafeInsets else WindowInsets(0.dp)
+
+/** [SystemSideInsets] for the supporting pane, for laying it out from outside. */
+internal val SupportingPaneSideInsets: WindowInsets
+  @Composable get() = if (currentPlatform == Platform.IOS) {
+    horizontalSafeInsets(WindowInsetsSides.End)
+  } else {
+    WindowInsets(0.dp)
+  }
+
+/**
+ * Insets for a top app bar that scrolls away with its content. Apply them as content padding, so the
+ * bar collapses past the status bar rather than stopping under it.
+ */
+val ScrollingTopAppBarInsets: WindowInsets
+  @Composable get() = WindowInsets.statusBars.add(SystemSideInsets)
 
 /**
  * The bottom edge of the system navigation bar, which the in-app navigation bar already draws over.

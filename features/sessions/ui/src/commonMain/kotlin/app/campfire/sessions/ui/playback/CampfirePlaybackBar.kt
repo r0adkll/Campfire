@@ -13,11 +13,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -35,9 +32,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import app.campfire.common.compose.CampfireWindowInsets
 import app.campfire.common.compose.LocalWindowSizeClass
-import app.campfire.common.compose.glass.LocalGlassBackdrop
+import app.campfire.common.compose.SystemSideInsets
 import app.campfire.common.compose.layout.isLandscapePhone
 import app.campfire.common.compose.theme.colorScheme
 import app.campfire.core.di.ComponentHolder
@@ -156,13 +152,7 @@ private fun CampfirePlaybackBar(
           onClick = { onExpansionChange(!expanded) },
           onDispose = { uiState.eventSink(PlaybackUiEvent.ClearSession) },
           modifier = Modifier
-            .windowInsetsPadding(
-              if (LocalGlassBackdrop.current != null) {
-                CampfireWindowInsets.only(WindowInsetsSides.Horizontal)
-              } else {
-                WindowInsets()
-              },
-            )
+            .windowInsetsPadding(SystemSideInsets)
             .padding(8.dp)
             .offset(offset)
             .fluentIf(windowSizeClass.isLandscapePhone) {

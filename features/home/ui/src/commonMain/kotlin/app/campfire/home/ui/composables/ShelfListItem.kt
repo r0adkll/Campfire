@@ -4,6 +4,8 @@
 package app.campfire.home.ui.composables
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.campfire.core.model.LibraryItemId
@@ -21,17 +23,19 @@ fun ShelfListItem(
   onItemClick: (Any) -> Unit,
   onViewAllUpcomingClick: () -> Unit,
   modifier: Modifier = Modifier,
+  sidePadding: PaddingValues = PaddingValues(),
 ) {
   Column(
     modifier = modifier,
   ) {
-    ShelfHeader(shelf)
+    ShelfHeader(shelf, Modifier.padding(sidePadding))
     ShelfContent(
       shelf = shelf,
       offlineStatus = offlineStatus,
       progressStatus = progressStatus,
       onItemClick = onItemClick,
       onViewAllUpcomingClick = onViewAllUpcomingClick,
+      sidePadding = sidePadding,
     )
   }
 }
