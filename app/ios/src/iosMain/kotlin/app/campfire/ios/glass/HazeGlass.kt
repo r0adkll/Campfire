@@ -6,6 +6,7 @@ package app.campfire.ios.glass
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.glass.GlassBackdrop
 import app.campfire.common.compose.glass.GlassFactory
 import dev.chrisbanes.haze.HazeInput
@@ -26,6 +27,7 @@ private class HazeGlassBackdrop : GlassBackdrop {
 
   override fun surface(
     shape: RoundedCornerShape,
+    outlined: Boolean,
     background: () -> Color,
     tint: () -> Color,
   ): Modifier = Modifier.hazeGlass(
@@ -36,6 +38,7 @@ private class HazeGlassBackdrop : GlassBackdrop {
       shape(shape)
       backgroundColor(background())
       tint(tint().copy(alpha = TintAlpha))
+      if (!outlined) edgeOutline(Color.Transparent, 0.dp)
       pressed { lightingIntensity(1f) }
     },
   )

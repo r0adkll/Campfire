@@ -32,9 +32,15 @@ interface GlassBackdrop {
   /**
    * Draws glass behind the content it's applied to. [background] stands in wherever the [source]
    * draws nothing, so the glass looks the same over an empty page as over content. [tint] is the
-   * color the surface would have if it were solid. Both can read animating state.
+   * color the surface would have if it were solid. Both can read animating state. [outlined] draws
+   * a hairline around the shape.
    */
-  fun surface(shape: RoundedCornerShape, background: () -> Color, tint: () -> Color): Modifier
+  fun surface(
+    shape: RoundedCornerShape,
+    outlined: Boolean,
+    background: () -> Color,
+    tint: () -> Color,
+  ): Modifier
 }
 
 /** Null wherever surfaces stay solid, which is everywhere but iOS 26 and up. */
@@ -51,12 +57,16 @@ fun rememberGlassBackdrop(): GlassBackdrop? {
 
 /** A [GlassBackdrop.surface] over the [LocalGlassBackdrop], or null where surfaces stay solid. */
 @Composable
-fun rememberGlassSurface(shape: RoundedCornerShape, tint: Color): Modifier? {
+fun rememberGlassSurface(
+  shape: RoundedCornerShape,
+  tint: Color,
+  outlined: Boolean = true,
+): Modifier? {
   val backdrop = LocalGlassBackdrop.current
   val currentBackground by rememberUpdatedState(MaterialTheme.colorScheme.background)
   val currentTint by rememberUpdatedState(tint)
-  return remember(backdrop, shape) {
-    backdrop?.surface(shape, background = { currentBackground }, tint = { currentTint })
+  return remember(backdrop, shape, outlined) {
+    backdrop?.surface(shape, outlined, background = { currentBackground }, tint = { currentTint })
   }
 }
 

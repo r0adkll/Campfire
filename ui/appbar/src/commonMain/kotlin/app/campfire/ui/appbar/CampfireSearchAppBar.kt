@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -94,8 +95,13 @@ internal fun CampfireSearchAppBar(
         val glass = rememberGlassSurface(
           shape = GlassShape,
           tint = MaterialTheme.colorScheme.surfaceContainerHigh,
+          outlined = false,
         )
-        Box(glass ?: Modifier) {
+        Box(
+          contentAlignment = Alignment.Center,
+          // As tall as the search field's glass beside it
+          modifier = if (glass != null) glass.size(GlassHeight) else Modifier,
+        ) {
           themeIconContent.Content(
             onClick = onNavigationClick,
             modifier = Modifier
@@ -223,7 +229,7 @@ private fun CampfireSearchAppBar(
   AppBarWithSearch(
     state = searchBarState,
     inputField = if (glass != null) {
-      { Box(Modifier.padding(GlassOutlineWidth).then(glass)) { inputField() } }
+      { Box(Modifier.padding(GlassOutlineWidth).then(glass).height(GlassHeight)) { inputField() } }
     } else {
       inputField
     },
@@ -279,5 +285,6 @@ private fun CampfireSearchAppBar(
   }
 }
 
-private val GlassShape = RoundedCornerShape(28.dp)
+private val GlassHeight = 56.dp
+private val GlassShape = RoundedCornerShape(GlassHeight / 2)
 private val GlassOutlineWidth = 1.dp
