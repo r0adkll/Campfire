@@ -753,7 +753,7 @@ private fun LoggedInUi(
             },
             // The system's tabs lie along the bottom of this half, which leaves no height for a bar
             wideChrome = if (LocalSystemTabBarState.current != null) {
-              WideChromePlacement.LeadingRail
+              WideChromePlacement.LeadingRailBelowFold
             } else {
               WideChromePlacement.TopBar
             },

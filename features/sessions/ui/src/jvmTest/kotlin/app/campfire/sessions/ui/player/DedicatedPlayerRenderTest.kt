@@ -101,6 +101,13 @@ class DedicatedPlayerRenderTest {
   }
 
   @Test
+  fun `a player docked under a fold keeps its rail actions away from the crease`() {
+    render("dedicated-player-wide-rail-below-fold", width = 669, height = 456) {
+      Player(session = book, wideChrome = WideChromePlacement.LeadingRailBelowFold)
+    }
+  }
+
+  @Test
   fun `a square mini-player window shows just the transport over the cover`() {
     render("dedicated-player-compact", width = 360, height = 360) {
       Player(session = book)

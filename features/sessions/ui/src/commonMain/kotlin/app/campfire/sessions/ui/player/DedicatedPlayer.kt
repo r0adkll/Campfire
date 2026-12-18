@@ -168,7 +168,7 @@ internal fun DedicatedPlayerContent(
       }
       val session = state.session
       val isCompact = layout == DedicatedPlayerLayout.Compact && session != null
-      val useRail = layout == DedicatedPlayerLayout.Wide && wideChrome == WideChromePlacement.LeadingRail
+      val useRail = layout == DedicatedPlayerLayout.Wide && wideChrome != WideChromePlacement.TopBar
 
       CompositionLocalProvider(LocalWindowSizeClass provides regionSizeClass) {
         val overlayHost = rememberOverlayHost()
@@ -225,6 +225,12 @@ internal fun DedicatedPlayerContent(
                         onClearQueue = { queueState.eventSink(QueueUiEvent.ClearQueue) },
                         navigationIcon = navigationIcon,
                         contentColor = contentColor,
+                        actionsAtBottom = wideChrome == WideChromePlacement.LeadingRailBelowFold,
+                        // The body keeps clear of a system bar along the bottom, and so must the
+                        // rail: a button under that bar loses its touches to it.
+                        modifier = Modifier.windowInsetsPadding(
+                          WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                        ),
                       )
                     } else {
                       ExpandedPlaybackTopBar(
@@ -332,6 +338,12 @@ internal fun DedicatedPlayerContent(
 enum class WideChromePlacement {
   TopBar,
   LeadingRail,
+
+  /**
+   * A rail for a player docked under a fold, with a system bar along the bottom leaving no height
+   * for [TopBar]. Its actions gather at the bottom, away from the crease at its top.
+   */
+  LeadingRailBelowFold,
 }
 
 /** The three arrangements the dedicated player takes, chosen from the region it is given. */
