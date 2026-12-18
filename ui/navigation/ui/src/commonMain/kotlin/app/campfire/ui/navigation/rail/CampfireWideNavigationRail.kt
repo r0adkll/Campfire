@@ -27,10 +27,14 @@ import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.LocalWindowChromeInsets
 import app.campfire.common.compose.di.rememberComponent
 import app.campfire.common.compose.glass.LocalGlassBackdrop
+import app.campfire.common.screens.SettingsScreen
 import app.campfire.ui.navigation.HomeNavigationItemIcon
 import app.campfire.ui.navigation.NavigationComponent
+import app.campfire.ui.navigation.drawer.CampfireDrawerComponent
 import app.campfire.ui.navigation.drawer.DrawerActions
 import app.campfire.ui.navigation.drawer.DrawerUiEvent
+import app.campfire.ui.theming.api.screen.ThemePickerScreen
+import app.campfire.whatsnew.api.screen.ChangelogScreen
 import campfire.ui.navigation.ui.generated.resources.Res
 import campfire.ui.navigation.ui.generated.resources.action_collapse_navigation
 import campfire.ui.navigation.ui.generated.resources.action_expand_navigation
@@ -60,8 +64,9 @@ fun CampfireWideNavigationRail(
   onNavigationSelected: (Screen) -> Unit,
   accountContent: @Composable WideNavigationRailHeaderScope.() -> Unit,
   modifier: Modifier = Modifier,
-  onChangeTheme: () -> Unit = {},
+  onOpenScreen: (Screen) -> Unit = {},
   navigationComponent: NavigationComponent = rememberComponent(),
+  drawerComponent: CampfireDrawerComponent = rememberComponent(),
 ) {
   val presenter = remember(navigationComponent) {
     navigationComponent.navigationPresenterFactory()
@@ -81,10 +86,35 @@ fun CampfireWideNavigationRail(
         onCycleThemeMode = { drawerState.eventSink(DrawerUiEvent.CycleThemeMode) },
         onChangeTheme = {
           dismiss()
-          onChangeTheme()
+          onOpenScreen(ThemePickerScreen)
         },
         modifier = Modifier.fillMaxWidth(),
       )
+    }
+    content
+  } else {
+    null
+  }
+
+  // The drawer's cards for what a new version brought and for one that's waiting
+  val cards: (@Composable (dismiss: () -> Unit) -> Unit)? = if (LocalGlassBackdrop.current != null) {
+    val content: @Composable (dismiss: () -> Unit) -> Unit = { dismiss ->
+      Column {
+        drawerComponent.whatsNewWidget.Content(
+          onClick = {
+            dismiss()
+            onOpenScreen(ChangelogScreen)
+          },
+          modifier = Modifier,
+        )
+        drawerComponent.appUpdateWidget.Content(
+          onClick = {
+            dismiss()
+            onOpenScreen(SettingsScreen(SettingsScreen.Page.Updates))
+          },
+          modifier = Modifier,
+        )
+      }
     }
     content
   } else {
@@ -98,6 +128,7 @@ fun CampfireWideNavigationRail(
     accountContent = accountContent,
     modifier = modifier,
     actions = actions,
+    cards = cards,
   )
 }
 
@@ -109,6 +140,7 @@ fun CampfireWideNavigationRailContent(
   accountContent: @Composable WideNavigationRailHeaderScope.() -> Unit,
   modifier: Modifier = Modifier,
   actions: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+  cards: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
 ) {
   val railState = rememberWideNavigationRailState(
     initialValue = if (state.expanded) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed,
@@ -146,6 +178,7 @@ fun CampfireWideNavigationRailContent(
       ),
       accountContent = accountContent,
       actions = actions,
+      cards = cards,
       modifier = modifier,
     )
     return

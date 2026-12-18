@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import app.campfire.common.compose.LocalFloatingNavigationInset
+import app.campfire.common.compose.LocalSupportingPaneFloats
 import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.SupportingPaneSideInsets
 import app.campfire.common.compose.glass.LocalGlassBackdrop
@@ -343,6 +344,7 @@ fun AdaptiveCampfireLayout(
                   CompositionLocalProvider(
                     LocalContentLayout provides ContentLayout.Supporting,
                     LocalSupportingContentState provides supportingContentState,
+                    LocalSupportingPaneFloats provides floatsChrome,
                   ) {
                     supportingContent()
                   }

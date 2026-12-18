@@ -129,7 +129,17 @@ internal val SupportingPaneSideInsets: WindowInsets
  * bar collapses past the status bar rather than stopping under it.
  */
 val ScrollingTopAppBarInsets: WindowInsets
-  @Composable get() = WindowInsets.statusBars.add(SystemSideInsets)
+  @Composable get() = if (LocalSupportingPaneFloats.current) {
+    SystemSideInsets
+  } else {
+    WindowInsets.statusBars.add(SystemSideInsets)
+  }
+
+/**
+ * Whether the calling content is in a supporting pane that floats clear of the status bar, which
+ * leaves it nothing at the top to keep out from under.
+ */
+val LocalSupportingPaneFloats = compositionLocalOf { false }
 
 /**
  * The bottom edge of the system navigation bar, which the in-app navigation bar already draws over.

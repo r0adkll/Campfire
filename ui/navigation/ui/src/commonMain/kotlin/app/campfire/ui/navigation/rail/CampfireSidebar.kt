@@ -5,6 +5,9 @@ package app.campfire.ui.navigation.rail
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,9 +40,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.icons.CampfireIcons
@@ -83,7 +90,8 @@ internal fun List<HomeNavigationItem>.toSidebarSections(): SidebarSections {
  * The wide rail as a sidebar, for where it floats as glass over the content: a button at the top
  * that collapses it, full-width rows with the selected one highlighted, the destinations in
  * groups and Settings kept at the bottom, with [actions] under it while open; they are handed
- * what closes a sidebar that is open over the content. It has no surface of its own, as it sits on the glass.
+ * what closes a sidebar that is open over the content, as are the [cards] under the header.
+ * Swiping along it opens and closes it too. It has no surface of its own, as it sits on the glass.
  */
 @Composable
 internal fun CampfireSidebar(
@@ -94,6 +102,7 @@ internal fun CampfireSidebar(
   accountContent: @Composable WideNavigationRailHeaderScope.() -> Unit,
   modifier: Modifier = Modifier,
   actions: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+  cards: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
 ) {
   // Short of Expanded there isn't the room to keep it open beside the content, so it starts
   // collapsed, opens over the content and closes again once somewhere is picked
@@ -131,9 +140,26 @@ internal fun CampfireSidebar(
     )
   }
 
+  // Pushed towards the edge it closes, pulled away from it it opens
+  val swipeDistance = with(LocalDensity.current) { SwipeDistance.toPx() }
+  val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+  var swiped by remember { mutableFloatStateOf(0f) }
+  val swipe = rememberDraggableState { delta ->
+    swiped += delta * towardsEnd
+    if ((expanded && swiped < -swipeDistance) || (!expanded && swiped > swipeDistance)) {
+      swiped = 0f
+      headerScope.onToggle()
+    }
+  }
+
   Column(
     modifier = modifier
       .width(width)
+      .draggable(
+        state = swipe,
+        orientation = Orientation.Horizontal,
+        onDragStarted = { swiped = 0f },
+      )
       .padding(vertical = SidebarVerticalPadding),
   ) {
     IconButtonTooltip(
@@ -156,6 +182,12 @@ internal fun CampfireSidebar(
         .wrapContentWidth(Alignment.Start, unbounded = true),
     ) {
       headerScope.accountContent()
+    }
+
+    if (cards != null && expanded) {
+      Box(Modifier.padding(horizontal = SidebarPadding)) {
+        cards { openOverContent = false }
+      }
     }
 
     Spacer(Modifier.height(SectionSpacing))
@@ -275,6 +307,9 @@ private val SidebarVerticalPadding = 8.dp
 /** Centres the switcher's 56dp icon in the collapsed sidebar. */
 private val CollapsedHeaderStartPadding = 20.dp
 private val ToggleSize = 48.dp
+
+/** How far a swipe along the sidebar travels before it opens or closes. */
+private val SwipeDistance = 32.dp
 
 private val RowMinHeight = 44.dp
 private val RowSpacing = 2.dp

@@ -117,7 +117,6 @@ import app.campfire.ui.navigation.rail.CampfireWideNavigationRail
 import app.campfire.ui.theming.api.AppThemeRepository
 import app.campfire.ui.theming.api.ThemeManager
 import app.campfire.ui.theming.api.colorScheme
-import app.campfire.ui.theming.api.screen.ThemePickerScreen
 import app.campfire.updates.AppUpdates
 import app.campfire.updates.OpenedBuildSheet
 import campfire.app.common.generated.resources.Res
@@ -592,7 +591,7 @@ private fun LoggedInUi(
         CampfireWideNavigationRail(
           selectedNavigation = rootScreen,
           onNavigationSelected = { homeNavigator.resetRoot(it) },
-          onChangeTheme = { homeNavigator.goTo(ThemePickerScreen) },
+          onOpenScreen = { homeNavigator.goTo(it) },
           accountContent = {
             RailAccountSwitcher(
               expanded = expanded,
