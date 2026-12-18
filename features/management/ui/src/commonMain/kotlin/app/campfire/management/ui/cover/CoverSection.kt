@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.rounded.Delete
@@ -77,6 +78,7 @@ import app.campfire.core.extensions.asReadableBytes
 import app.campfire.libraries.api.CoverUpdate
 import app.campfire.management.api.cover.BookImage
 import app.campfire.management.api.match.ImageSize
+import app.campfire.management.ui.editor.LocalEditorCoverAspectRatio
 import app.campfire.management.ui.editor.StagedCover
 import app.campfire.management.ui.editor.StagedCoverChange
 import campfire.features.management.ui.generated.resources.Res
@@ -302,10 +304,11 @@ private fun CurrentCover(
       CoverImage(
         imageUrl = state.currentUrl,
         contentDescription = stringResource(Res.string.cd_current_cover),
-        size = LargeCoverSize,
+        size = Dp.Unspecified,
         placeholder = placeholderBookPainter(),
         shape = coverImageShape(LargeCoverSize),
-        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+        modifier = Modifier.fillMaxWidth().aspectRatio(LocalEditorCoverAspectRatio.current),
+        sharedElementModifier = Modifier.fillMaxSize(),
       )
       CurrentCoverInfo(state)
     }
@@ -316,13 +319,15 @@ private fun CurrentCover(
     horizontalArrangement = Arrangement.spacedBy(16.dp),
     modifier = modifier.testTag("cover_current"),
   ) {
+    val aspectRatio = LocalEditorCoverAspectRatio.current
     CoverImage(
       imageUrl = state.currentUrl,
       contentDescription = stringResource(Res.string.cd_current_cover),
       size = CurrentCoverSize,
+      aspectRatio = aspectRatio,
       placeholder = placeholderBookPainter(),
       shape = coverImageShape(CurrentCoverSize),
-      modifier = Modifier.size(CurrentCoverSize),
+      modifier = Modifier.size(width = CurrentCoverSize * aspectRatio, height = CurrentCoverSize),
     )
     CurrentCoverInfo(state, Modifier.padding(top = 4.dp))
   }
@@ -672,7 +677,7 @@ private fun CoverResult(
   val shape = coverImageShape(ResultMinSize)
   Box(
     modifier = modifier
-      .aspectRatio(1f)
+      .aspectRatio(LocalEditorCoverAspectRatio.current)
       .clip(shape)
       .clickable(enabled = enabled, onClick = onClick)
       .testTag("cover_result"),
@@ -680,10 +685,12 @@ private fun CoverResult(
     CoverImage(
       imageUrl = url,
       contentDescription = contentDescription,
-      size = ResultMinSize,
+      // Filling the cell, however wide the grid makes it, and loaded at the size it's drawn
+      size = Dp.Unspecified,
       placeholder = placeholderBookPainter(),
       shape = shape,
       modifier = Modifier.fillMaxSize(),
+      sharedElementModifier = Modifier.fillMaxSize(),
     )
     if (size != null) {
       Text(

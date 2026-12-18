@@ -121,7 +121,8 @@ fun ItemCollectionGridCard(
   ) {
     Box(
       modifier = Modifier
-        .aspectRatio(1f)
+        // Shaped like the covers of the library the items are in
+        .aspectRatio(coverAspectRatio(items.firstOrNull()?.libraryId))
         .fillMaxWidth()
         .widthIn(max = CardMaxWidth)
         .clip(shape),
