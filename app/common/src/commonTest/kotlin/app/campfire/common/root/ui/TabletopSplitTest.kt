@@ -7,6 +7,8 @@ import androidx.compose.material3.adaptive.HingeInfo
 import androidx.compose.material3.adaptive.Posture
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.layout.isLandscapePhone
@@ -87,5 +89,30 @@ class TabletopSplitTest {
   fun `an unmeasured window yields no split`() {
     val tabletop = Posture(true, listOf(hinge(900f, 940f)))
     assertThat(computeTabletopSplit(tabletop, IntSize(0, 0), density)).isNull()
+  }
+
+  @Test
+  fun `a fold the platform reports splits the window where it lies`() {
+    // The iPhone Duo standing half open
+    val split = computeTabletopSplit(DpRect(0.dp, 455.dp, 669.dp, 495.dp), DpSize(669.dp, 951.dp))
+
+    assertThat(split).isNotNull()
+    assertThat(split!!.topHeight).isEqualTo(455.dp)
+    assertThat(split.hingeHeight).isEqualTo(40.dp)
+    assertThat(split.topSizeClass.isLandscapePhone).isTrue()
+  }
+
+  @Test
+  fun `a reported fold that leaves one side a sliver is ignored`() {
+    val split = computeTabletopSplit(DpRect(0.dp, 800.dp, 669.dp, 840.dp), DpSize(669.dp, 951.dp))
+
+    assertThat(split).isNull()
+  }
+
+  @Test
+  fun `a reported fold needs a window to divide`() {
+    val split = computeTabletopSplit(DpRect(0.dp, 455.dp, 669.dp, 495.dp), DpSize(0.dp, 0.dp))
+
+    assertThat(split).isNull()
   }
 }
