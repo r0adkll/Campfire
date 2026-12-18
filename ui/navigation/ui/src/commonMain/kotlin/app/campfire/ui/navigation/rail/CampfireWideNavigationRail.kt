@@ -7,12 +7,14 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberWideNavigationRailState
@@ -22,9 +24,11 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.LocalWindowChromeInsets
 import app.campfire.common.compose.di.rememberComponent
+import app.campfire.common.compose.glass.LocalGlassBackdrop
 import app.campfire.ui.navigation.HomeNavigationItemIcon
 import app.campfire.ui.navigation.NavigationComponent
 import campfire.ui.navigation.ui.generated.resources.Res
@@ -104,9 +108,18 @@ fun CampfireWideNavigationRailContent(
     )
   }
 
+  // Floating as glass, the rail's own surface would hide it, and the glass already keeps clear
+  // of the system bars
+  val isGlass = LocalGlassBackdrop.current != null
   WideNavigationRail(
     state = railState,
     modifier = modifier,
+    colors = if (isGlass) {
+      WideNavigationRailDefaults.colors(containerColor = Color.Transparent)
+    } else {
+      WideNavigationRailDefaults.colors()
+    },
+    windowInsets = if (isGlass) WindowInsets(0.dp) else WideNavigationRailDefaults.windowInsets,
     header = {
       Box(Modifier.padding(start = headerStartPadding, end = ExpandedHeaderPadding)) {
         headerScope.accountContent()

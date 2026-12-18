@@ -281,11 +281,11 @@ private fun CampfireSearchAppBar(
 
 /** How tall the search field measures, which grows with the system's text size. */
 @Composable
-private fun searchFieldHeight(): Dp {
+internal fun searchFieldHeight(): Dp {
   val textHeight = with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() }
   return max(SearchBarDefaults.InputFieldHeight, textHeight + InputFieldPadding * 2)
 }
 
 /** What the search field puts above and below its text. */
 private val InputFieldPadding = 16.dp
-private val GlassOutlineWidth = 1.dp
+internal val GlassOutlineWidth = 1.dp

@@ -17,18 +17,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.PermanentNavigationDrawer
 import androidx.compose.material3.Scaffold
@@ -44,18 +49,23 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
+import app.campfire.common.compose.LocalFloatingNavigationInset
 import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.SupportingPaneSideInsets
 import app.campfire.common.compose.glass.LocalGlassBackdrop
+import app.campfire.common.compose.glass.LocalGlassFactory
 import app.campfire.common.compose.glass.glassSource
 import app.campfire.common.compose.glass.rememberGlassBackdrop
+import app.campfire.common.compose.glass.rememberGlassSurface
 import app.campfire.common.compose.navigation.LocalDrawerState
 import app.campfire.common.compose.navigation.LocalUserSession
 import app.campfire.core.Platform
@@ -133,6 +143,12 @@ fun AdaptiveCampfireLayout(
       SupportingContentState.Closed
     }
 
+  // Where surfaces are glass the wide rail and the supporting pane float over the content
+  // rather than sitting beside it, so there is something for the glass to show
+  val floatsChrome = LocalGlassFactory.current != null && navigationType == NavigationType.WideRail
+  val floatsNavigation = floatsChrome && isLoggedIn
+  var floatingNavigationInset by remember { mutableStateOf(0.dp) }
+
   ContentWithOverlays(
     overlayHost = overlayHost,
   ) {
@@ -170,7 +186,7 @@ fun AdaptiveCampfireLayout(
           if (isLoggedIn) {
             when (navigationType) {
               NavigationType.Rail -> railNavigation()
-              NavigationType.WideRail -> wideRailNavigation()
+              NavigationType.WideRail -> if (!floatsNavigation) wideRailNavigation()
               NavigationType.BottomNavigation, NavigationType.Drawer -> Unit
             }
           }
@@ -224,6 +240,7 @@ fun AdaptiveCampfireLayout(
               CompositionLocalProvider(
                 LocalContentLayout provides ContentLayout.Root,
                 LocalSupportingContentState provides supportingContentState,
+                LocalFloatingNavigationInset provides if (floatsNavigation) floatingNavigationInset else 0.dp,
               ) {
                 Box {
                   if (backdrop != null) {
@@ -241,6 +258,32 @@ fun AdaptiveCampfireLayout(
               }
             }
 
+            if (floatsNavigation) {
+              val density = LocalDensity.current
+              CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+                val shape = RoundedCornerShape(FloatingChromeCornerRadius)
+                val glass = rememberGlassSurface(
+                  shape = shape,
+                  tint = MaterialTheme.colorScheme.surfaceContainer,
+                )
+                Box(
+                  modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .windowInsetsPadding(
+                      WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
+                    )
+                    .padding(FloatingChromeMargin)
+                    .onSizeChanged {
+                      floatingNavigationInset = with(density) { it.width.toDp() } + FloatingChromeMargin
+                    }
+                    .then(glass ?: Modifier)
+                    .clip(shape),
+                ) {
+                  wideRailNavigation()
+                }
+              }
+            }
+
             if (navigationType == NavigationType.BottomNavigation) {
               Box(
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -252,7 +295,9 @@ fun AdaptiveCampfireLayout(
             snackbarHost()
 
             if (isSupportingPaneEnabled && isLoggedIn) {
-              val supportingContentShape = if (usesBottomPlaybackBar) {
+              val supportingContentShape = if (floatsChrome) {
+                RoundedCornerShape(FloatingChromeCornerRadius)
+              } else if (usesBottomPlaybackBar) {
                 RoundedCornerShape(
                   topStart = SupportingContentCornerRadius,
                 )
@@ -269,7 +314,18 @@ fun AdaptiveCampfireLayout(
                   .fillMaxHeight()
                   .offset {
                     IntOffset((paneWidth - visiblePaneWidth).roundToPx(), 0)
-                  },
+                  }
+                  .then(
+                    if (floatsChrome) {
+                      // Floating, the pane starts below the status bar, which leaves nothing at
+                      // the top for its own content to keep clear of
+                      Modifier
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
+                        .padding(FloatingChromeMargin)
+                    } else {
+                      Modifier
+                    },
+                  ),
               ) {
                 Surface(
                   modifier = Modifier.fillMaxSize(),
@@ -410,6 +466,10 @@ private fun SupportingPaneResizeHandle(
     VerticalDragHandle(interactionSource = interactionSource)
   }
 }
+
+/** The gap around the rail and pane where they float, and how round their corners are. */
+private val FloatingChromeMargin = 8.dp
+private val FloatingChromeCornerRadius = 28.dp
 
 val SupportingContentElevation = 6.dp
 val SupportingContentCornerRadius = 32.dp

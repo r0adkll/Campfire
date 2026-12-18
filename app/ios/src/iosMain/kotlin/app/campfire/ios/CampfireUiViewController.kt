@@ -14,6 +14,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import app.campfire.audioplayer.ui.cast.LocalAudioRoutePicker
 import app.campfire.common.compose.glass.LocalGlassFactory
 import app.campfire.common.compose.icons.LocalPlatformSymbols
+import app.campfire.common.compose.layout.platformUsesWideRail
 import app.campfire.common.compose.widgets.pagebar.LocalSystemPageBarState
 import app.campfire.common.compose.window.LocalWindowScreenLauncher
 import app.campfire.common.compose.window.WindowScreenLauncher
@@ -80,8 +81,8 @@ private fun createUiViewController(
   CompositionLocalProvider(
     LocalSystemTabBarState provides systemTabBarState,
     LocalSystemPageBarState provides systemPageBar.stateOrNull,
-    // Swift only attaches a tab bar where iOS draws its own bars as glass
-    LocalGlassFactory provides HazeGlassFactory.takeIf { systemTabBarState != null },
+    // Swift only attaches a tab bar where iOS draws its own bars as glass, and only on iPhone
+    LocalGlassFactory provides HazeGlassFactory.takeIf { systemTabBarState != null || platformUsesWideRail },
     LocalPlatformSymbols provides SfSymbols,
     LocalTabletopFold provides systemFold.tabletopFold,
     LocalAudioRoutePicker provides airPlayPicker,
