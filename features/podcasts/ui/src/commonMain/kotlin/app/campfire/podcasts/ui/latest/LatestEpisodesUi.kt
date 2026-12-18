@@ -24,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,9 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import app.campfire.common.compose.CampfireWindowInsets
+import app.campfire.common.compose.glass.LocalGlassBackdrop
+import app.campfire.common.compose.glass.glassSource
+import app.campfire.common.compose.glass.rememberGlassBackdrop
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.filled.MarkFinished
 import app.campfire.common.compose.icons.rounded.MarkFinished
@@ -140,8 +144,13 @@ fun LatestEpisodesUi(
     )
   }
 
+  val backdrop = rememberGlassBackdrop()
   Scaffold(
-    topBar = { campfireAppBar(Modifier, appBarBehavior) },
+    topBar = {
+      CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+        campfireAppBar(Modifier, appBarBehavior)
+      }
+    },
     modifier = modifier.nestedScroll(appBarBehavior.nestedScrollConnection),
     contentWindowInsets = CampfireWindowInsets,
   ) { paddingValues ->
@@ -154,6 +163,7 @@ fun LatestEpisodesUi(
     val episodeDownloads = state.episodeDownloads
     val showConfirmDownloadDialog = state.showConfirmDownloadDialog
     ContentPagingScaffold(
+      modifier = Modifier.glassSource(backdrop),
       lazyPagingItems = state.episodes,
       emptyMessage = stringResource(Res.string.latest_episodes_empty),
       indicatorPadding = paddingValues.calculateTopPadding(),
