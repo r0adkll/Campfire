@@ -60,8 +60,14 @@ class SystemPageBarState {
   /** How tall the bar is across the top, so that titles line up with its buttons. */
   var topHeight: Dp by mutableStateOf(54.dp)
 
-  /** Whether something is covering the page. The platform draws its bar over everything. */
-  var isCovered: Boolean by mutableStateOf(false)
+  /**
+   * Whose buttons to show, or null for none while something covers them. The platform draws its bar
+   * over everything.
+   */
+  var visibleLayer: Layer? by mutableStateOf(Layer.Page)
+
+  /** Whether the player has a sheet of its own open over its buttons. */
+  var isPlayerCovered: Boolean by mutableStateOf(false)
 
   private val navigationEntries = mutableStateListOf<Entry>()
   private val actionEntries = mutableStateListOf<Entry>()
@@ -74,11 +80,17 @@ class SystemPageBarState {
 
   // Two pages are composed while one gives way to the other, and only one of them is current
   private fun List<Entry>.current(): List<PageAction> =
-    lastOrNull { it.lifecycle.isActive }?.actions.orEmpty()
+    lastOrNull { it.layer == visibleLayer && it.lifecycle.isActive }
+      ?.takeUnless { it.layer == Layer.Player && isPlayerCovered }
+      ?.actions
+      .orEmpty()
 
   enum class Placement { Top, Start, End }
 
-  internal class Entry(val lifecycle: RecordLifecycle) {
+  /** The player covers the page, and has buttons of its own. */
+  enum class Layer { Page, Player }
+
+  internal class Entry(val lifecycle: RecordLifecycle, val layer: Layer) {
     var actions: List<PageAction> by mutableStateOf(emptyList())
   }
 }
@@ -111,17 +123,20 @@ fun SystemPageActions(
   pageBar: SystemPageBarState,
   actions: List<PageAction>,
   modifier: Modifier = Modifier,
+  layer: SystemPageBarState.Layer = SystemPageBarState.Layer.Page,
 ) {
-  SystemPageBarEntry(pageBar, actions, isNavigation = false, modifier)
+  SystemPageBarEntry(pageBar, actions, isNavigation = false, layer, modifier)
 }
 
+/** Puts the button that leaves the page in the platform's bar, as [SystemPageActions] does the others. */
 @Composable
-internal fun SystemPageNavigation(
+fun SystemPageNavigation(
   pageBar: SystemPageBarState,
   action: PageAction,
   modifier: Modifier = Modifier,
+  layer: SystemPageBarState.Layer = SystemPageBarState.Layer.Page,
 ) {
-  SystemPageBarEntry(pageBar, listOf(action), isNavigation = true, modifier)
+  SystemPageBarEntry(pageBar, listOf(action), isNavigation = true, layer, modifier)
 }
 
 @Composable
@@ -129,10 +144,11 @@ private fun SystemPageBarEntry(
   pageBar: SystemPageBarState,
   actions: List<PageAction>,
   isNavigation: Boolean,
+  layer: SystemPageBarState.Layer,
   modifier: Modifier,
 ) {
   val lifecycle = LocalRecordLifecycle.current
-  val entry = remember(lifecycle) { SystemPageBarState.Entry(lifecycle) }
+  val entry = remember(lifecycle, layer) { SystemPageBarState.Entry(lifecycle, layer) }
   SideEffect { entry.actions = actions }
   DisposableEffect(pageBar, entry) {
     val entries = pageBar.entries(isNavigation)

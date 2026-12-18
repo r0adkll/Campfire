@@ -77,11 +77,7 @@ class SystemPageBar {
     LaunchedEffect(host) {
       // Compared as what UIKit shows, so that new click handlers alone don't rebuild an open menu
       snapshotFlow {
-        if (state.isCovered) {
-          Buttons(emptyList(), emptyList())
-        } else {
-          Buttons(state.navigation.map(PageAction::toButton), state.actions.map(PageAction::toButton))
-        }
+        Buttons(state.navigation.map(PageAction::toButton), state.actions.map(PageAction::toButton))
       }.collect { (navigation, actions) -> host.updatePage(navigation, actions) }
     }
   }

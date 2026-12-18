@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.window.ComposeUIViewController
+import app.campfire.audioplayer.ui.cast.LocalAudioRoutePicker
 import app.campfire.common.compose.glass.LocalGlassFactory
 import app.campfire.common.compose.icons.LocalPlatformSymbols
 import app.campfire.common.compose.widgets.pagebar.LocalSystemPageBarState
@@ -66,6 +67,8 @@ private fun createUiViewController(
     }
   }
 
+  val airPlayPicker = remember(uiViewController) { AirPlayPicker(uiViewController.view) }
+
   systemTabBar.UpdateHostEffect()
   systemPageBar.UpdateHostEffect()
 
@@ -76,6 +79,7 @@ private fun createUiViewController(
     // Swift only attaches a tab bar where iOS draws its own bars as glass
     LocalGlassFactory provides HazeGlassFactory.takeIf { systemTabBarState != null },
     LocalPlatformSymbols provides SfSymbols,
+    LocalAudioRoutePicker provides airPlayPicker,
     LocalUriHandler provides uriHandler,
     LocalWindowScreenLauncher provides windowScreenLauncher,
   ) {

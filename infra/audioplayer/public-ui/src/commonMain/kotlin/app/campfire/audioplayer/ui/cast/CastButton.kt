@@ -81,6 +81,7 @@ import app.campfire.audioplayer.cast.ConnectionAttempt
 import app.campfire.common.compose.analytics.Impression
 import app.campfire.common.compose.di.rememberComponent
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.Cast
 import app.campfire.common.compose.icons.rounded.CastConnected
 import app.campfire.common.compose.icons.rounded.CastConnecting
@@ -114,6 +115,16 @@ fun CastButton(
   modifier: Modifier = Modifier,
   component: CastButtonComponent = rememberComponent(),
 ) {
+  val routePicker = LocalAudioRoutePicker.current
+  if (routePicker != null) {
+    IconButtonTooltip(text = routePicker.label, modifier = modifier) {
+      IconButton(onClick = routePicker::show) {
+        PlatformIcon(CampfireIcons.Rounded.Cast, contentDescription = routePicker.label)
+      }
+    }
+    return
+  }
+
   val state by remember(component) {
     component.castController.state
   }.collectAsState()

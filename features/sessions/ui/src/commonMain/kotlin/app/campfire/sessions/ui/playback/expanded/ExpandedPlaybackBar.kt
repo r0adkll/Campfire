@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
@@ -37,7 +38,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,10 +62,12 @@ import androidx.compose.ui.unit.sp
 import app.campfire.audioplayer.model.EqualizerState
 import app.campfire.audioplayer.ui.cast.CastButton
 import app.campfire.common.compose.LocalWindowSizeClass
+import app.campfire.common.compose.SystemSideInsets
 import app.campfire.common.compose.layout.isLandscapePhone
 import app.campfire.common.compose.layout.isSupportingPaneEnabled
 import app.campfire.common.compose.theme.PaytoneOneFontFamily
 import app.campfire.common.compose.widgets.MarqueeText
+import app.campfire.common.compose.widgets.pagebar.SystemPageBarState
 import app.campfire.core.extensions.fluentIf
 import app.campfire.core.model.Session
 import app.campfire.libraries.api.LibraryItemValidation
@@ -98,8 +103,11 @@ import app.campfire.sessions.ui.playback.expanded.composables.PlaybackErrorText
 import app.campfire.sessions.ui.playback.expanded.composables.PlaybackQueueSwitcher
 import app.campfire.sessions.ui.playback.expanded.composables.PlaybackSeekBar
 import app.campfire.sessions.ui.playback.expanded.composables.PlayerCloseButton
+import app.campfire.sessions.ui.playback.expanded.composables.PlayerGlassBackdrop
+import app.campfire.sessions.ui.playback.expanded.composables.PlayerRouteAction
 import app.campfire.sessions.ui.playback.expanded.composables.SmallThumbSize
 import app.campfire.sessions.ui.playback.expanded.composables.TargetSyncContent
+import app.campfire.sessions.ui.playback.expanded.composables.playerSystemPageBar
 import app.campfire.sessions.ui.playback.expanded.composables.rememberUseCompact
 import app.campfire.sessions.ui.player.HostedMiniPlayerAction
 import campfire.features.sessions.ui.generated.resources.Res
@@ -248,63 +256,80 @@ internal fun ExpandedPlaybackBar(
     shadowElevation = ShadowElevation,
     tonalElevation = TonalElevation,
   ) {
-    Column {
-      var showQueue by remember { mutableStateOf(false) }
-      val hasQueue = queueState.queue.isNotEmpty()
+    PlayerGlassBackdrop(containerColor) {
+      Column {
+        var showQueue by remember { mutableStateOf(false) }
+        val hasQueue = queueState.queue.isNotEmpty()
 
-      ExpandedPlaybackTopBar(
-        hasQueue = hasQueue,
-        showQueue = showQueue,
-        onShowQueueChange = { showQueue = it },
-        onClearQueue = { queueState.eventSink(QueueUiEvent.ClearQueue) },
-        navigationIcon = { PlayerCloseButton(onClick = onClose) },
-        trailingActions = {
-          HostedMiniPlayerAction(onOpened = onClose)
-          CastButton()
-        },
-        containerColor = containerColor,
-        windowInsets = if (windowSizeClass.isSupportingPaneEnabled) {
-          WindowInsets(0.dp)
-        } else {
-          TopAppBarDefaults.windowInsets
-        },
-        queueButtonSize = ButtonDefaults.ExtraSmallContainerHeight,
-      )
+        val pageBar = playerSystemPageBar()
+        if (pageBar != null) {
+          SideEffect { pageBar.isPlayerCovered = overlayHost.currentOverlayData != null }
+          DisposableEffect(pageBar) {
+            onDispose { pageBar.isPlayerCovered = false }
+          }
+        }
+        // With its buttons beside the player and no queue to show, there's nothing left in the bar
+        val isTopBarEmpty = pageBar != null && pageBar.placement != SystemPageBarState.Placement.Top && !hasQueue
 
-      PlaybackQueueSwitcher(
-        showQueue = showQueue && hasQueue,
-        queueState = queueState,
-        onQueueItemChosen = { showQueue = false },
-        modifier = Modifier.weight(1f),
-      ) {
-        ExpandedPlaybackContent(
-          overlayHost = overlayHost,
-          session = session,
-          playerState = playerState,
-          syncState = syncState,
-          itemValidation = itemValidation,
-          playbackHistoryEnabled = playbackHistoryEnabled,
-          volumeState = volumeState,
-          outputDeviceState = outputDeviceState,
-          onItemClick = { clicked ->
-            scope.launch {
-              onClose()
-              delay(ItemNavigationDelay)
-              navigator.goTo(
-                LibraryItemScreen(
-                  libraryItemId = clicked.libraryItem.id,
-                  episodeId = clicked.episodeId,
-                ),
-              )
-            }
+        ExpandedPlaybackTopBar(
+          hasQueue = hasQueue,
+          showQueue = showQueue,
+          onShowQueueChange = { showQueue = it },
+          onClearQueue = { queueState.eventSink(QueueUiEvent.ClearQueue) },
+          navigationIcon = { PlayerCloseButton(onClick = onClose, pageBar = pageBar) },
+          trailingActions = {
+            HostedMiniPlayerAction(onOpened = onClose)
+            if (pageBar != null) PlayerRouteAction(pageBar) else CastButton()
           },
-          animatedVisibilityScope = animatedVisibilityScope,
-          modifier = Modifier.fillMaxSize(),
-          freezeActionsLayout = isSheetDisplaced,
+          containerColor = containerColor,
+          windowInsets = if (windowSizeClass.isSupportingPaneEnabled) {
+            WindowInsets(0.dp)
+          } else {
+            TopAppBarDefaults.windowInsets
+          },
+          queueButtonSize = ButtonDefaults.ExtraSmallContainerHeight,
+          expandedHeight = when {
+            isTopBarEmpty -> 0.dp
+            pageBar != null -> pageBar.topHeight
+            else -> TopAppBarDefaults.TopAppBarExpandedHeight
+          },
         )
-      }
 
-      Spacer(Modifier.navigationBarsPadding())
+        PlaybackQueueSwitcher(
+          showQueue = showQueue && hasQueue,
+          queueState = queueState,
+          onQueueItemChosen = { showQueue = false },
+          modifier = Modifier.weight(1f),
+        ) {
+          ExpandedPlaybackContent(
+            overlayHost = overlayHost,
+            session = session,
+            playerState = playerState,
+            syncState = syncState,
+            itemValidation = itemValidation,
+            playbackHistoryEnabled = playbackHistoryEnabled,
+            volumeState = volumeState,
+            outputDeviceState = outputDeviceState,
+            onItemClick = { clicked ->
+              scope.launch {
+                onClose()
+                delay(ItemNavigationDelay)
+                navigator.goTo(
+                  LibraryItemScreen(
+                    libraryItemId = clicked.libraryItem.id,
+                    episodeId = clicked.episodeId,
+                  ),
+                )
+              }
+            },
+            animatedVisibilityScope = animatedVisibilityScope,
+            modifier = Modifier.fillMaxSize(),
+            freezeActionsLayout = isSheetDisplaced,
+          )
+        }
+
+        Spacer(Modifier.navigationBarsPadding())
+      }
     }
   }
 }
@@ -336,6 +361,13 @@ internal fun SharedTransitionScope.ExpandedPlaybackContent(
 ) {
   // Stable across ticks, unlike playerState; callbacks capturing it keep their identity
   val playerEvents = playerState.eventSink
+
+  // On the closed iPhone Duo the clock and buttons run down one side, and only the cover has to keep
+  // clear of them. It lines up with the titles and controls on the other.
+  val isBesideBar = playerSystemPageBar()?.placement == SystemPageBarState.Placement.End
+  val titleAlignment = if (isBesideBar) Alignment.Start else Alignment.CenterHorizontally
+  val titleTextAlign = if (isBesideBar) TextAlign.Start else TextAlign.Center
+
   val actionsFit = remember { PlaybackActionsFit() }
   val useCompactActions = actionsFit.rememberUseCompact(
     threshold = compactActionsThreshold,
@@ -356,10 +388,11 @@ internal fun SharedTransitionScope.ExpandedPlaybackContent(
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
         Box(
-          contentAlignment = Alignment.Center,
+          contentAlignment = if (isBesideBar) Alignment.CenterStart else Alignment.Center,
           modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
+            .fluentIf(isBesideBar) { windowInsetsPadding(SystemSideInsets) }
             .padding(horizontal = 24.dp)
             .then(actionsFit.coverSlotModifier),
         ) {
@@ -383,7 +416,7 @@ internal fun SharedTransitionScope.ExpandedPlaybackContent(
         MarqueeText(
           text = playerState.metadata.title ?: session?.title ?: Session.TITLE_PLACEHOLDER,
           scrollEnabled = playerState.scrollingTitlesEnabled,
-          textAlign = TextAlign.Center,
+          textAlign = titleTextAlign,
           style = MaterialTheme.typography.headlineMedium,
           fontWeight = FontWeight.SemiBold,
           fontFamily = PaytoneOneFontFamily,
@@ -392,7 +425,7 @@ internal fun SharedTransitionScope.ExpandedPlaybackContent(
             maxFontSize = 28.sp,
           ),
           modifier = Modifier
-            .align(Alignment.CenterHorizontally)
+            .align(titleAlignment)
             .padding(horizontal = 24.dp),
         )
 
@@ -400,14 +433,14 @@ internal fun SharedTransitionScope.ExpandedPlaybackContent(
         MarqueeText(
           text = session?.libraryItem?.media?.metadata?.title ?: "",
           scrollEnabled = playerState.scrollingTitlesEnabled,
-          textAlign = TextAlign.Center,
+          textAlign = titleTextAlign,
           style = MaterialTheme.typography.titleMedium,
           autoSize = TextAutoSize.StepBased(
             minFontSize = 14.sp,
             maxFontSize = 16.sp,
           ),
           modifier = Modifier
-            .align(Alignment.CenterHorizontally)
+            .align(titleAlignment)
             .padding(horizontal = 24.dp)
             .alpha(50f),
         )

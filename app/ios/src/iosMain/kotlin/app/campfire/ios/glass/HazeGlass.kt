@@ -30,6 +30,7 @@ private class HazeGlassBackdrop : GlassBackdrop {
   override fun surface(
     shape: RoundedCornerShape,
     outlined: Boolean,
+    prominent: Boolean,
     isDark: () -> Boolean,
     background: () -> Color,
     tint: () -> Color,
@@ -41,7 +42,7 @@ private class HazeGlassBackdrop : GlassBackdrop {
       if (isDark()) darkAppearance() else lightAppearance()
       shape(shape)
       backgroundColor(background())
-      tint(tint().copy(alpha = TintAlpha))
+      tint(tint().copy(alpha = if (prominent) ProminentTintAlpha else TintAlpha))
       if (!outlined) edgeOutline(Color.Transparent, 0.dp)
       pressed { lightingIntensity(1f) }
     },
@@ -49,6 +50,7 @@ private class HazeGlassBackdrop : GlassBackdrop {
 }
 
 private const val TintAlpha = 0.35f
+private const val ProminentTintAlpha = 0.9f
 
 // The regular style picks between these from the system's setting alone, and these are its values
 
