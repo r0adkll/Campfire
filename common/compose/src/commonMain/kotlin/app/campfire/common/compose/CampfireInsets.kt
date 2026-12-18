@@ -25,6 +25,7 @@ import app.campfire.common.compose.layout.usesBottomPlaybackBar
 import app.campfire.common.compose.session.LocalHasPlaybackSession
 import app.campfire.common.compose.session.LocalPlaybackBarHidden
 import app.campfire.common.compose.session.LocalPlayerDocked
+import app.campfire.common.compose.widgets.pagebar.LocalSystemPageBarState
 import app.campfire.core.Platform
 import app.campfire.core.currentPlatform
 
@@ -73,7 +74,8 @@ internal val HorizontalSafeInsets: WindowInsets
       // leading one.
       ContentLayout.Supporting -> WindowInsetsSides.End
       ContentLayout.Root -> {
-        val navigationOwnsStart =
+        // Where the platform draws the navigation there's no rail, whatever the window's size
+        val navigationOwnsStart = LocalSystemPageBarState.current == null &&
           LocalWindowSizeClass.current.navigationType != NavigationType.BottomNavigation
         val paneOwnsEnd = LocalSupportingContentState.current == SupportingContentState.Open
         when {

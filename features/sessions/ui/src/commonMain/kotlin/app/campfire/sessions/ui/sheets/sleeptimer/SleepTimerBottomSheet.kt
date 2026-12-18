@@ -73,6 +73,7 @@ import app.campfire.audioplayer.model.RunningTimer
 import app.campfire.audioplayer.observeLivePosition
 import app.campfire.audioplayer.ui.composables.RunningTimerCard
 import app.campfire.audioplayer.ui.composables.SessionSheetLayout
+import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.analytics.Impression
 import app.campfire.common.compose.di.rememberComponent
 import app.campfire.common.compose.extensions.clockFormat
@@ -81,6 +82,7 @@ import app.campfire.common.compose.icons.filled.BookRibbon
 import app.campfire.common.compose.icons.rounded.BookRibbon
 import app.campfire.common.compose.icons.rounded.Timer
 import app.campfire.common.compose.icons.rounded.TimerOff
+import app.campfire.common.compose.layout.isHeightCompact
 import app.campfire.common.compose.theme.CampfireTheme
 import app.campfire.common.compose.widgets.sheets.AdaptiveSheetOverlay
 import app.campfire.common.compose.widgets.sheets.LocalSheetPresentation
@@ -482,7 +484,9 @@ private fun EpochTimerContent(
   // its width empty. The typed duration and the shake option are independent, so they sit side by
   // side, and the preset slider keeps the full width underneath both, which it needs to stay
   // readable. That is enough to bring the action button back on screen.
-  if (LocalSheetPresentation.current == SheetPresentation.Side) {
+  // A side sheet in a tall region, as on the open iPhone Duo, has the height to stack them instead.
+  val isShort = LocalWindowSizeClass.current.isHeightCompact
+  if (LocalSheetPresentation.current == SheetPresentation.Side && isShort) {
     Column(modifier = modifier) {
       Row {
         Column(Modifier.weight(1f)) { timeInput() }

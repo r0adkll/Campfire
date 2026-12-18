@@ -29,6 +29,7 @@ import platform.AVFoundation.AVPlayerTimeControlStatusPaused
 import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.addPeriodicTimeObserverForInterval
+import platform.AVFoundation.allowsExternalPlayback
 import platform.AVFoundation.audioTimePitchAlgorithm
 import platform.AVFoundation.automaticallyWaitsToMinimizeStalling
 import platform.AVFoundation.currentItem
@@ -84,6 +85,9 @@ class AvPlayerEngine(
 
   private val player = AVPlayer().apply {
     automaticallyWaitsToMinimizeStalling = true
+    // Otherwise AirPlay hands the receiver the URL to fetch by itself, as it does for video. The
+    // receiver has none of the request headers, so nothing plays; this sends it the audio instead.
+    allowsExternalPlayback = false
   }
 
   override var volume: Float = 1f

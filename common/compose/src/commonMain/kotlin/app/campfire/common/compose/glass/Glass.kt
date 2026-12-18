@@ -35,12 +35,10 @@ interface GlassBackdrop {
    * draws nothing, so the glass looks the same over an empty page as over content. [tint] is the
    * color the surface would have if it were solid. Both can read animating state. [isDark] is
    * the app's theme, which can differ from the system's. [outlined] draws a hairline around the shape.
-   * [prominent] glass is mostly its [tint], for the one control that should stand out.
    */
   fun surface(
     shape: RoundedCornerShape,
     outlined: Boolean,
-    prominent: Boolean,
     isDark: () -> Boolean,
     background: () -> Color,
     tint: () -> Color,
@@ -65,17 +63,15 @@ fun rememberGlassSurface(
   shape: RoundedCornerShape,
   tint: Color,
   outlined: Boolean = true,
-  prominent: Boolean = false,
 ): Modifier? {
   val backdrop = LocalGlassBackdrop.current
   val currentBackground by rememberUpdatedState(MaterialTheme.colorScheme.background)
   val currentTint by rememberUpdatedState(tint)
   val isDark by rememberUpdatedState(LocalUseDarkColors.current)
-  return remember(backdrop, shape, outlined, prominent) {
+  return remember(backdrop, shape, outlined) {
     backdrop?.surface(
       shape = shape,
       outlined = outlined,
-      prominent = prominent,
       isDark = { isDark },
       background = { currentBackground },
       tint = { currentTint },

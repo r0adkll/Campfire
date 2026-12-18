@@ -102,7 +102,7 @@ private fun CampfireAppBarContent(
     CompactCampfireAppBar(
       searchComponent = searchComponent,
       themeIconContent = themeIconContent,
-      themeIconEnabled = !windowSizeClass.isLandscapePhone,
+      themeIconEnabled = !windowSizeClass.isLandscapePhone || hasSystemTabBar,
       librarySwitcher = librarySwitcher,
       menuBadged = menuBadged,
       scrollBehavior = scrollBehavior,
