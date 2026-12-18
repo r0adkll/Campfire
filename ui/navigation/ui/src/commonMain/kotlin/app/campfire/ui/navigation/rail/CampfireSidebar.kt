@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.campfire.common.compose.LocalFloatingNavigationOverlay
 import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.PlatformIcon
@@ -109,6 +111,13 @@ internal fun CampfireSidebar(
   val opensOverContent = !LocalWindowSizeClass.current.isWidthAtLeastExpanded
   var openOverContent by rememberSaveable { mutableStateOf(false) }
   val expanded = if (opensOverContent) openOverContent else state.expanded
+  val overlay = LocalFloatingNavigationOverlay.current
+  if (overlay != null && opensOverContent && openOverContent) {
+    DisposableEffect(overlay) {
+      overlay.onDismiss = { openOverContent = false }
+      onDispose { overlay.onDismiss = null }
+    }
+  }
   val toggleLabel = if (expanded) toggleLabels.collapse else toggleLabels.expand
   val headerScope = remember(expanded, toggleLabel, opensOverContent, state.eventSink) {
     WideNavigationRailHeaderScope(

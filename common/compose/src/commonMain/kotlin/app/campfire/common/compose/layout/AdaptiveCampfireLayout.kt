@@ -6,6 +6,7 @@ package app.campfire.common.compose.layout
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.hoverable
@@ -51,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -58,7 +60,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
+import app.campfire.common.compose.FloatingNavigationOverlay
 import app.campfire.common.compose.LocalFloatingNavigationInset
+import app.campfire.common.compose.LocalFloatingNavigationOverlay
 import app.campfire.common.compose.LocalSupportingPaneFloats
 import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.SupportingPaneSideInsets
@@ -261,7 +265,18 @@ fun AdaptiveCampfireLayout(
 
             if (floatsNavigation) {
               val density = LocalDensity.current
-              CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+              val navigationOverlay = remember { FloatingNavigationOverlay() }
+              navigationOverlay.onDismiss?.let { dismiss ->
+                Box(
+                  Modifier
+                    .matchParentSize()
+                    .pointerInput(dismiss) { detectTapGestures { dismiss() } },
+                )
+              }
+              CompositionLocalProvider(
+                LocalGlassBackdrop provides backdrop,
+                LocalFloatingNavigationOverlay provides navigationOverlay,
+              ) {
                 val shape = RoundedCornerShape(FloatingChromeCornerRadius)
                 val glass = rememberGlassSurface(
                   shape = shape,

@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.layout.ContentLayout
 import app.campfire.common.compose.layout.LocalContentLayout
@@ -140,6 +144,18 @@ val ScrollingTopAppBarInsets: WindowInsets
  * leaves it nothing at the top to keep out from under.
  */
 val LocalSupportingPaneFloats = compositionLocalOf { false }
+
+/**
+ * Where floating navigation says it has opened over the content, by setting what closes it again:
+ * a tap on the content then does that.
+ */
+@Stable
+class FloatingNavigationOverlay {
+  var onDismiss: (() -> Unit)? by mutableStateOf(null)
+}
+
+/** Null where the navigation doesn't float. */
+val LocalFloatingNavigationOverlay = compositionLocalOf<FloatingNavigationOverlay?> { null }
 
 /**
  * The bottom edge of the system navigation bar, which the in-app navigation bar already draws over.
