@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.window.ComposeUIViewController
 import app.campfire.common.compose.glass.LocalGlassFactory
+import app.campfire.common.compose.icons.LocalPlatformSymbols
 import app.campfire.common.compose.widgets.pagebar.LocalSystemPageBarState
 import app.campfire.common.compose.window.LocalWindowScreenLauncher
 import app.campfire.common.compose.window.WindowScreenLauncher
@@ -19,6 +20,7 @@ import app.campfire.common.root.CampfireContent
 import app.campfire.common.root.WindowScreenContent
 import app.campfire.core.navigation.DeepLink
 import app.campfire.ios.glass.HazeGlassFactory
+import app.campfire.ios.icons.SfSymbols
 import app.campfire.ios.navigation.SystemPageBar
 import app.campfire.ios.navigation.SystemTabBar
 import app.campfire.ui.navigation.bar.LocalSystemTabBarState
@@ -73,6 +75,7 @@ private fun createUiViewController(
     LocalSystemPageBarState provides systemPageBar.stateOrNull,
     // Swift only attaches a tab bar where iOS draws its own bars as glass
     LocalGlassFactory provides HazeGlassFactory.takeIf { systemTabBarState != null },
+    LocalPlatformSymbols provides SfSymbols,
     LocalUriHandler provides uriHandler,
     LocalWindowScreenLauncher provides windowScreenLauncher,
   ) {

@@ -8,10 +8,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.widgets.pagebar.PageAction
-import app.campfire.common.compose.widgets.pagebar.PageActionIcon
 import app.campfire.common.compose.widgets.pagebar.PageMenuItem
 import app.campfire.common.compose.widgets.pagebar.SystemPageBarState
 import app.campfire.core.di.UiScope
+import app.campfire.ios.icons.sfSymbol
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import platform.UIKit.UIColor
@@ -27,6 +27,7 @@ data class SystemPageButton(
 /** An entry of a [SystemPageButton]'s menu. Those with a [color] are swatches of it. */
 data class SystemPageMenuItem(
   val label: String,
+  val symbol: String?,
   val color: UIColor?,
   val isDestructive: Boolean,
 )
@@ -92,14 +93,7 @@ class SystemPageBar {
 }
 
 private fun PageAction.toButton() = SystemPageButton(
-  symbol = when (icon) {
-    PageActionIcon.Back -> "chevron.left"
-    PageActionIcon.Close -> "xmark"
-    PageActionIcon.Theme -> "paintpalette"
-    PageActionIcon.AddToCollection -> "plus.square.on.square"
-    PageActionIcon.More -> "ellipsis"
-    PageActionIcon.Settings -> "gearshape"
-  },
+  symbol = checkNotNull(icon.sfSymbol) { "No symbol for ${icon.name}" },
   label = label,
   isEnabled = isEnabled,
   menu = menu.map(PageMenuItem::toSystemItem),
@@ -107,6 +101,7 @@ private fun PageAction.toButton() = SystemPageButton(
 
 private fun PageMenuItem.toSystemItem() = SystemPageMenuItem(
   label = label,
+  symbol = icon?.sfSymbol,
   color = color.toUIColor(),
   isDestructive = isDestructive,
 )

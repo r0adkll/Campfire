@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LocalContentColor
@@ -38,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.campfire.audioplayer.ui.cast.CastButton
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.KeyboardArrowDown
 import app.campfire.common.compose.icons.rounded.QueueMusic
 import app.campfire.common.compose.widgets.IconButtonTooltip
@@ -146,7 +146,7 @@ internal fun ExpandedPlaybackRail(
             checked = showQueue,
             onCheckedChange = onShowQueueChange,
           ) {
-            Icon(CampfireIcons.Rounded.QueueMusic, contentDescription = queueLabel)
+            PlatformIcon(CampfireIcons.Rounded.QueueMusic, contentDescription = queueLabel)
           }
         }
       }
@@ -179,7 +179,7 @@ internal fun PlayerCloseButton(
   val closeLabel = stringResource(Res.string.action_close)
   IconButtonTooltip(text = closeLabel, modifier = modifier) {
     IconButton(onClick = onClick) {
-      Icon(CampfireIcons.Rounded.KeyboardArrowDown, contentDescription = closeLabel)
+      PlatformIcon(CampfireIcons.Rounded.KeyboardArrowDown, contentDescription = closeLabel)
     }
   }
 }

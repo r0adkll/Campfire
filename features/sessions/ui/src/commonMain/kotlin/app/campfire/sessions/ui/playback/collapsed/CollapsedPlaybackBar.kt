@@ -71,6 +71,7 @@ import app.campfire.common.compose.extensions.readoutFormat
 import app.campfire.common.compose.extensions.timeAgo
 import app.campfire.common.compose.glass.rememberGlassSurface
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.KeyboardDoubleArrowRight
 import app.campfire.common.compose.icons.rounded.Pause
 import app.campfire.common.compose.icons.rounded.PlayArrow
@@ -360,7 +361,7 @@ private fun CollapsedPlaybackBarContent(
             IconButton(
               onClick = onPlayPauseClick,
             ) {
-              Icon(
+              PlatformIcon(
                 if (isPlaying) {
                   CampfireIcons.Rounded.Pause
                 } else {

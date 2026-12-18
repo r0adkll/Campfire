@@ -3,14 +3,16 @@
 
 package app.campfire.sessions.ui.composables
 
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.di.rememberComponent
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.Forward
 import app.campfire.common.compose.icons.rounded.Forward10
 import app.campfire.common.compose.icons.rounded.Forward30
@@ -35,16 +37,18 @@ interface PlaybackSettingsComponent {
 @Composable
 internal fun ForwardIcon(
   modifier: Modifier = Modifier,
+  size: Dp = 24.dp,
   component: PlaybackSettingsComponent = rememberComponent(),
 ) {
   val forwardTimeMs by component.playbackSettings
     .observeForwardTimeMs()
     .collectAsState()
 
-  Icon(
+  PlatformIcon(
     forwardTimeMs.asForwardImageVector(),
     contentDescription = stringResource(Res.string.cd_forward_time, forwardTimeMs / 1000),
     modifier = modifier,
+    size = size,
   )
 }
 
@@ -58,16 +62,18 @@ private fun Long.asForwardImageVector(): ImageVector = when (this) {
 @Composable
 internal fun RewindIcon(
   modifier: Modifier = Modifier,
+  size: Dp = 24.dp,
   component: PlaybackSettingsComponent = rememberComponent(),
 ) {
   val backwardTimeMs by component.playbackSettings
     .observeBackwardTimeMs()
     .collectAsState()
 
-  Icon(
+  PlatformIcon(
     backwardTimeMs.asReplayImageVector(),
     contentDescription = stringResource(Res.string.cd_rewind_time, backwardTimeMs / 1000),
     modifier = modifier,
+    size = size,
   )
 }
 

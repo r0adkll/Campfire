@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.layout.ContentLayout
@@ -26,12 +27,12 @@ import app.campfire.common.compose.layout.SupportingContentState
 import com.slack.circuit.foundation.LocalRecordLifecycle
 import com.slack.circuit.foundation.RecordLifecycle
 
-/** What a [PageAction] looks like, which the platform draws with a symbol of its own. */
-enum class PageActionIcon { Back, Close, Theme, AddToCollection, More, Settings }
-
-/** A button of the page, for the platform's own bar. One with a [menu] opens that instead of calling [onClick]. */
+/**
+ * A button of the page, for the platform's own bar, which draws its own symbol for [icon]. One with a
+ * [menu] opens that instead of calling [onClick].
+ */
 class PageAction(
-  val icon: PageActionIcon,
+  val icon: ImageVector,
   val label: String,
   val isEnabled: Boolean = true,
   val menu: List<PageMenuItem> = emptyList(),
@@ -41,6 +42,7 @@ class PageAction(
 /** An entry of a [PageAction]'s menu. Those with a [color] show as swatches of it. */
 class PageMenuItem(
   val label: String,
+  val icon: ImageVector? = null,
   val color: Color = Color.Unspecified,
   val isDestructive: Boolean = false,
   val onClick: () -> Unit,

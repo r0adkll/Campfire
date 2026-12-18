@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.CampfireWindowInsets
 import app.campfire.common.compose.ScrollingTopAppBarInsets
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.DeleteForever
 import app.campfire.common.compose.icons.rounded.DeleteSweep
 import app.campfire.common.compose.icons.rounded.MoreVert
@@ -59,7 +60,6 @@ import app.campfire.common.compose.widgets.LoadingListState
 import app.campfire.common.compose.widgets.NavigationBackButton
 import app.campfire.common.compose.widgets.adaptiveEnterAlwaysScrollBehavior
 import app.campfire.common.compose.widgets.pagebar.PageAction
-import app.campfire.common.compose.widgets.pagebar.PageActionIcon
 import app.campfire.common.compose.widgets.pagebar.PageMenuItem
 import app.campfire.common.compose.widgets.pagebar.SystemPageActions
 import app.campfire.common.compose.widgets.pagebar.currentSystemPageBar
@@ -293,14 +293,18 @@ private fun DownloadsActions(
     val deleteFinishedLabel = stringResource(Res.string.action_delete_finished)
     val deleteAllLabel = stringResource(Res.string.action_delete_all)
     val deleteItems = listOfNotNull(
-      onDeleteFinished?.let { PageMenuItem(deleteFinishedLabel, isDestructive = true, onClick = it) },
-      onDeleteAll?.let { PageMenuItem(deleteAllLabel, isDestructive = true, onClick = it) },
+      onDeleteFinished?.let {
+        PageMenuItem(deleteFinishedLabel, CampfireIcons.Rounded.DeleteSweep, isDestructive = true, onClick = it)
+      },
+      onDeleteAll?.let {
+        PageMenuItem(deleteAllLabel, CampfireIcons.Rounded.DeleteForever, isDestructive = true, onClick = it)
+      },
     )
     SystemPageActions(
       pageBar = pageBar,
       actions = buildList {
-        add(PageAction(PageActionIcon.Settings, settingsLabel, onClick = onSettings))
-        if (deleteItems.isNotEmpty()) add(PageAction(PageActionIcon.More, moreLabel, menu = deleteItems))
+        add(PageAction(CampfireIcons.Rounded.Settings, settingsLabel, onClick = onSettings))
+        if (deleteItems.isNotEmpty()) add(PageAction(CampfireIcons.Rounded.MoreVert, moreLabel, menu = deleteItems))
       },
       modifier = modifier,
     )
@@ -310,7 +314,7 @@ private fun DownloadsActions(
   Row(modifier) {
     IconButtonTooltip(text = settingsLabel) {
       IconButton(onClick = onSettings) {
-        Icon(CampfireIcons.Rounded.Settings, contentDescription = settingsLabel)
+        PlatformIcon(CampfireIcons.Rounded.Settings, contentDescription = settingsLabel)
       }
     }
 
@@ -319,7 +323,7 @@ private fun DownloadsActions(
       Box {
         IconButtonTooltip(text = moreLabel) {
           IconButton(onClick = { expanded = true }) {
-            Icon(CampfireIcons.Rounded.MoreVert, contentDescription = moreLabel)
+            PlatformIcon(CampfireIcons.Rounded.MoreVert, contentDescription = moreLabel)
           }
         }
         DropdownMenu(

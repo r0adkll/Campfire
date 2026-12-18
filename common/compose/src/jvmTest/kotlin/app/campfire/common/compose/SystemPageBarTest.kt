@@ -11,6 +11,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.runComposeUiTest
+import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.rounded.ArrowBack
+import app.campfire.common.compose.icons.rounded.Close
+import app.campfire.common.compose.icons.rounded.MoreVert
 import app.campfire.common.compose.layout.ContentLayout
 import app.campfire.common.compose.layout.LocalContentLayout
 import app.campfire.common.compose.layout.LocalSupportingContentState
@@ -18,7 +22,6 @@ import app.campfire.common.compose.layout.SupportingContentState
 import app.campfire.common.compose.widgets.NavigationBackButton
 import app.campfire.common.compose.widgets.pagebar.LocalSystemPageBarState
 import app.campfire.common.compose.widgets.pagebar.PageAction
-import app.campfire.common.compose.widgets.pagebar.PageActionIcon
 import app.campfire.common.compose.widgets.pagebar.SystemPageActions
 import app.campfire.common.compose.widgets.pagebar.SystemPageBarState
 import app.campfire.common.compose.widgets.pagebar.SystemPageBarState.Placement
@@ -45,7 +48,7 @@ class SystemPageBarTest {
     waitForIdle()
 
     onNodeWithContentDescription("Back").assertDoesNotExist()
-    assertEquals(listOf(PageActionIcon.Back), pageBar.navigation.map { it.icon })
+    assertEquals(listOf(CampfireIcons.Rounded.ArrowBack), pageBar.navigation.map { it.icon })
     pageBar.navigation.single().onClick()
     assertEquals(1, backs)
 
@@ -75,7 +78,7 @@ class SystemPageBarTest {
 
     // The main page keeps its own
     onNodeWithContentDescription("Back").assertExists()
-    assertEquals(listOf(PageActionIcon.Close), pageBar.navigation.map { it.icon })
+    assertEquals(listOf(CampfireIcons.Rounded.Close), pageBar.navigation.map { it.icon })
   }
 
   @Test
@@ -110,6 +113,6 @@ class SystemPageBarTest {
 
   @Composable
   private fun Actions(label: String) {
-    SystemPageActions(pageBar, listOf(PageAction(PageActionIcon.More, label)))
+    SystemPageActions(pageBar, listOf(PageAction(CampfireIcons.Rounded.MoreVert, label)))
   }
 }

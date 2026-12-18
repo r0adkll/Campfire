@@ -22,7 +22,10 @@ import app.campfire.audioplayer.model.PlaybackTimer
 import app.campfire.audioplayer.model.RunningTimer
 import app.campfire.common.compose.extensions.thresholdReadoutFormat
 import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.LocalPlatformSymbols
+import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.animated.AnimatedTimerPainter
+import app.campfire.common.compose.icons.rounded.Snooze
 import app.campfire.common.compose.icons.rounded.Timer
 import app.campfire.common.compose.widgets.IconButtonTooltip
 import campfire.features.sessions.ui.generated.resources.Res
@@ -48,13 +51,18 @@ fun RunningTimerAction(
       IconButton(
         onClick = onClick,
       ) {
-        if (runningTimer != null) {
+        if (runningTimer != null && LocalPlatformSymbols.current != null) {
+          PlatformIcon(
+            CampfireIcons.Rounded.Snooze,
+            contentDescription = label,
+          )
+        } else if (runningTimer != null) {
           Icon(
             AnimatedTimerPainter,
             contentDescription = label,
           )
         } else {
-          Icon(
+          PlatformIcon(
             CampfireIcons.Rounded.Timer,
             contentDescription = label,
           )

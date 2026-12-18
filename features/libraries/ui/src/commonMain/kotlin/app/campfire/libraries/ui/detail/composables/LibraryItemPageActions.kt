@@ -6,12 +6,17 @@ package app.campfire.libraries.ui.detail.composables
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import app.campfire.common.compose.icons.CampfireIcons
+import app.campfire.common.compose.icons.rounded.LibraryAdd
+import app.campfire.common.compose.icons.rounded.MoreVert
+import app.campfire.common.compose.icons.rounded.Palette
+import app.campfire.common.compose.icons.rounded.Sync
 import app.campfire.common.compose.widgets.pagebar.PageAction
-import app.campfire.common.compose.widgets.pagebar.PageActionIcon
 import app.campfire.common.compose.widgets.pagebar.PageMenuItem
 import app.campfire.common.compose.widgets.pagebar.SystemPageActions
 import app.campfire.common.compose.widgets.pagebar.SystemPageBarState
 import app.campfire.libraries.ui.detail.manage.ItemAction
+import app.campfire.libraries.ui.detail.manage.icon
 import app.campfire.libraries.ui.detail.manage.label
 import campfire.features.libraries.ui.generated.resources.Res
 import campfire.features.libraries.ui.generated.resources.action_theme_swatch
@@ -43,6 +48,8 @@ internal fun LibraryItemPageActions(
   val actionItems = itemActions.map { action ->
     PageMenuItem(
       label = stringResource(action.label),
+      // Scanning shares its icon with refreshing, which has a symbol of its own
+      icon = if (action == ItemAction.Rescan) CampfireIcons.Rounded.Sync else action.icon,
       isDestructive = action == ItemAction.Delete,
       onClick = { onItemAction(action) },
     )
@@ -55,13 +62,13 @@ internal fun LibraryItemPageActions(
     pageBar = pageBar,
     actions = buildList {
       if (colorItems.isNotEmpty()) {
-        add(PageAction(PageActionIcon.Theme, themeLabel, menu = colorItems))
+        add(PageAction(CampfireIcons.Rounded.Palette, themeLabel, menu = colorItems))
       }
       if (onAddToCollectionClick != null) {
-        add(PageAction(PageActionIcon.AddToCollection, addToCollectionLabel, onClick = onAddToCollectionClick))
+        add(PageAction(CampfireIcons.Rounded.LibraryAdd, addToCollectionLabel, onClick = onAddToCollectionClick))
       }
       if (actionItems.isNotEmpty()) {
-        add(PageAction(PageActionIcon.More, moreActionsLabel, menu = actionItems))
+        add(PageAction(CampfireIcons.Rounded.MoreVert, moreActionsLabel, menu = actionItems))
       }
     },
     modifier = modifier,

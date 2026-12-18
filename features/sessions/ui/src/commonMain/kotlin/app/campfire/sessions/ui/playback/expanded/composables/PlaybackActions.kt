@@ -82,7 +82,7 @@ internal fun PlaybackActions(
         buttonShape = buttonShape,
       ) { iconSize ->
         RewindIcon(
-          modifier = Modifier.size(iconSize),
+          size = iconSize,
         )
       }
 
@@ -103,7 +103,7 @@ internal fun PlaybackActions(
         buttonShape = buttonShape,
       ) { iconSize ->
         ForwardIcon(
-          modifier = Modifier.size(iconSize),
+          size = iconSize,
         )
       }
     }

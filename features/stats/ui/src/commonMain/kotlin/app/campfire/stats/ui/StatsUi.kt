@@ -52,6 +52,9 @@ import app.campfire.common.compose.widgets.IconButtonTooltip
 import app.campfire.common.compose.widgets.LoadingState
 import app.campfire.common.compose.widgets.NavigationBackButton
 import app.campfire.common.compose.widgets.adaptiveExitUntilCollapsedScrollBehavior
+import app.campfire.common.compose.widgets.pagebar.PageAction
+import app.campfire.common.compose.widgets.pagebar.SystemPageActions
+import app.campfire.common.compose.widgets.pagebar.currentSystemPageBar
 import app.campfire.common.screens.StatisticsScreen
 import app.campfire.core.coroutines.LoadState
 import app.campfire.core.di.UserScope
@@ -209,6 +212,23 @@ private fun RefreshAction(
   modifier: Modifier = Modifier,
 ) {
   val refreshLabel = stringResource(Res.string.action_refresh)
+  val pageBar = currentSystemPageBar()
+  if (pageBar != null) {
+    SystemPageActions(
+      pageBar = pageBar,
+      actions = listOf(
+        PageAction(
+          icon = CampfireIcons.Rounded.Refresh,
+          label = refreshLabel,
+          isEnabled = !isRefreshing,
+          onClick = onClick,
+        ),
+      ),
+      modifier = modifier,
+    )
+    return
+  }
+
   IconButtonTooltip(
     text = refreshLabel,
     modifier = modifier,

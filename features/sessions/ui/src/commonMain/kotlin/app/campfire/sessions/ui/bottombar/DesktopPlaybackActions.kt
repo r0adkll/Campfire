@@ -116,7 +116,7 @@ internal fun DesktopPlaybackActions(
     Skip(stringResource(Res.string.action_skip_previous), CampfireIcons.Rounded.SkipPrevious, onSkipPreviousClick)
 
     Accessory(stringResource(Res.string.action_rewind), onRewindClick) { size ->
-      RewindIcon(modifier = Modifier.size(size))
+      RewindIcon(size = size)
     }
 
     val playPauseLabel = stringResource(Res.string.action_play_pause)
@@ -168,7 +168,7 @@ internal fun DesktopPlaybackActions(
     }
 
     Accessory(stringResource(Res.string.action_forward), onForwardClick) { size ->
-      ForwardIcon(modifier = Modifier.size(size))
+      ForwardIcon(size = size)
     }
 
     Skip(stringResource(Res.string.action_skip_next), CampfireIcons.Rounded.SkipNext, onSkipNextClick)
