@@ -121,7 +121,13 @@ fun CampfireWideNavigationRailContent(
     },
     windowInsets = if (isGlass) WindowInsets(0.dp) else WideNavigationRailDefaults.windowInsets,
     header = {
-      Box(Modifier.padding(start = headerStartPadding, end = ExpandedHeaderPadding)) {
+      Box(
+        Modifier.padding(
+          start = headerStartPadding,
+          top = if (isGlass) FloatingHeaderTopPadding else 0.dp,
+          end = ExpandedHeaderPadding,
+        ),
+      ) {
         headerScope.accountContent()
       }
     },
@@ -152,6 +158,9 @@ fun CampfireWideNavigationRailContent(
 }
 
 private val CollapsedItemSpacing = 4.dp
+
+/** Keeps the header off the rounded top edge of the floating glass panel. */
+private val FloatingHeaderTopPadding = 12.dp
 
 /** Centres a 56dp icon inside the 96dp collapsed rail. */
 private val CollapsedHeaderPadding = 20.dp
