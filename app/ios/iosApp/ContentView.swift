@@ -48,6 +48,7 @@ private final class CampfireTabBarController: UITabBarController, UITabBarContro
     private var navigationButtons: [SystemPageButton] = []
     private var actionButtons: [SystemPageButton] = []
     private var styleRegistration: UITraitChangeRegistration?
+    private var tabletopObserver: AnyObject?
 
     init(component: HomeUiControllerComponent) {
         systemTabBar = component.systemTabBar
@@ -58,6 +59,11 @@ private final class CampfireTabBarController: UITabBarController, UITabBarContro
         systemPageBar.host = self
         compose = component.uiViewControllerFactory()
         delegate = self
+        #if compiler(>=6.4)
+            if #available(iOS 27.1, *) {
+                tabletopObserver = TabletopObserver(view: compose.view, fold: component.systemFold)
+            }
+        #endif
         // Signing in happens before there are any tabs to show
         tabs = [makeTab(id: "signed-out", title: "", symbol: "house")]
         setTabBarHidden(true, animated: false)
@@ -110,6 +116,14 @@ private final class CampfireTabBarController: UITabBarController, UITabBarContro
         styleRegistration = window.registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
             [weak self] (_: UIWindow, _: UITraitCollection) in self?.passSystemStyleToCompose()
         }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // The fold moves in the window as the phone turns
+        #if compiler(>=6.4)
+            if #available(iOS 27.1, *) { (tabletopObserver as? TabletopObserver)?.report() }
+        #endif
     }
 
     func updatePage(navigation: [SystemPageButton], actions: [SystemPageButton]) {
@@ -311,3 +325,47 @@ private final class MenuShield: UIView {
         window?.subviews.contains { String(describing: type(of: $0)).contains("ContextMenu") } == true
     }
 }
+
+/// Tells Compose when the iPhone Duo stands half open with its fold across the window, so the app
+/// can put the player below the fold as it does on a half-open Android foldable. Compose's window
+/// posture can't see the Duo's hinge. Whether it's half open comes from a hinge interaction, and
+/// where the fold lies from the view's division region.
+#if compiler(>=6.4)
+    @available(iOS 27.1, *)
+    private final class TabletopObserver {
+        private weak var view: UIView?
+        private let systemFold: SystemFold
+        private var isPartlyOpen = false
+        private var fold: CGRect?
+
+        /// `view` is the Compose controller's, whose coordinates are Compose's window coordinates.
+        init(view: UIView, fold systemFold: SystemFold) {
+            self.view = view
+            self.systemFold = systemFold
+            view.addInteraction(
+                UIHingeInteraction { [weak self] _, update in
+                    guard let self else { return }
+                    self.isPartlyOpen = update.hinge?.status == .partiallyOpen
+                    self.report()
+                })
+        }
+
+        func report() {
+            guard let view else { return }
+            var fold: CGRect?
+            if isPartlyOpen {
+                fold = view.reservedRegions(kind: .division)
+                    .first { $0.isActive && $0.frame.width > $0.frame.height }?.frame
+            }
+            guard fold != self.fold else { return }
+            self.fold = fold
+            if let fold {
+                systemFold.showTabletop(
+                    left: Double(fold.minX), top: Double(fold.minY), right: Double(fold.maxX),
+                    bottom: Double(fold.maxY))
+            } else {
+                systemFold.clearTabletop()
+            }
+        }
+    }
+#endif

@@ -19,9 +19,11 @@ import app.campfire.common.compose.window.LocalWindowScreenLauncher
 import app.campfire.common.compose.window.WindowScreenLauncher
 import app.campfire.common.root.CampfireContent
 import app.campfire.common.root.WindowScreenContent
+import app.campfire.common.root.ui.LocalTabletopFold
 import app.campfire.core.navigation.DeepLink
 import app.campfire.ios.glass.HazeGlassFactory
 import app.campfire.ios.icons.SfSymbols
+import app.campfire.ios.navigation.SystemFold
 import app.campfire.ios.navigation.SystemPageBar
 import app.campfire.ios.navigation.SystemTabBar
 import app.campfire.ui.navigation.bar.LocalSystemTabBarState
@@ -36,9 +38,10 @@ class CampfireUiViewController(
   private val windowScreenContent: WindowScreenContent,
   private val systemTabBar: SystemTabBar,
   private val systemPageBar: SystemPageBar,
+  private val systemFold: SystemFold,
 ) {
   operator fun invoke(): UIViewController =
-    createUiViewController(campfireContent, windowScreenContent, systemTabBar, systemPageBar)
+    createUiViewController(campfireContent, windowScreenContent, systemTabBar, systemPageBar, systemFold)
 }
 
 private fun createUiViewController(
@@ -46,6 +49,7 @@ private fun createUiViewController(
   windowScreenContent: WindowScreenContent,
   systemTabBar: SystemTabBar,
   systemPageBar: SystemPageBar,
+  systemFold: SystemFold,
 ): UIViewController = ComposeUIViewController {
   val uiViewController = LocalUIViewController.current
 
@@ -79,6 +83,7 @@ private fun createUiViewController(
     // Swift only attaches a tab bar where iOS draws its own bars as glass
     LocalGlassFactory provides HazeGlassFactory.takeIf { systemTabBarState != null },
     LocalPlatformSymbols provides SfSymbols,
+    LocalTabletopFold provides systemFold.tabletopFold,
     LocalAudioRoutePicker provides airPlayPicker,
     LocalUriHandler provides uriHandler,
     LocalWindowScreenLauncher provides windowScreenLauncher,

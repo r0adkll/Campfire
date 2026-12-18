@@ -20,13 +20,17 @@ import androidx.compose.material3.adaptive.Posture
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import androidx.window.core.layout.computeWindowSizeClass
@@ -66,21 +70,41 @@ internal fun computeTabletopSplit(
   val topPx = (hinge?.bounds?.top ?: (windowHeight / 2f)).coerceIn(0f, windowHeight)
   val bottomPx = (hinge?.bounds?.bottom ?: topPx).coerceIn(topPx, windowHeight)
 
-  with(density) {
-    val topHeight = topPx.toDp()
-    val bottomHeight = (windowHeight - bottomPx).toDp()
-
-    // Hinge bounds that leave either side a sliver — which the platform should never report —
-    // would dock a player with nothing to draw in. Better no split than a broken one.
-    if (topHeight < MinSplitRegionHeight || bottomHeight < MinSplitRegionHeight) return null
-
-    val width = windowSize.width.toDp()
-    return TabletopSplit(
-      topHeight = topHeight,
-      hingeHeight = (bottomPx - topPx).toDp(),
-      topSizeClass = WindowSizeClass.BREAKPOINTS_V2.computeWindowSizeClass(width.value, topHeight.value),
+  return with(density) {
+    splitAt(
+      foldTop = topPx.toDp(),
+      foldBottom = bottomPx.toDp(),
+      windowSize = DpSize(windowSize.width.toDp(), windowHeight.toDp()),
     )
   }
+}
+
+/**
+ * The split for a [fold] the platform reported itself, as iOS does for the iPhone Duo, whose hinge
+ * the window's posture never mentions. Both are in the window's coordinates.
+ */
+internal fun computeTabletopSplit(fold: DpRect, windowSize: DpSize): TabletopSplit? {
+  if (windowSize.width <= 0.dp || windowSize.height <= 0.dp) return null
+  val top = fold.top.coerceIn(0.dp, windowSize.height)
+  return splitAt(
+    foldTop = top,
+    foldBottom = fold.bottom.coerceIn(top, windowSize.height),
+    windowSize = windowSize,
+  )
+}
+
+private fun splitAt(foldTop: Dp, foldBottom: Dp, windowSize: DpSize): TabletopSplit? {
+  val bottomHeight = windowSize.height - foldBottom
+
+  // Hinge bounds that leave either side a sliver — which the platform should never report —
+  // would dock a player with nothing to draw in. Better no split than a broken one.
+  if (foldTop < MinSplitRegionHeight || bottomHeight < MinSplitRegionHeight) return null
+
+  return TabletopSplit(
+    topHeight = foldTop,
+    hingeHeight = foldBottom - foldTop,
+    topSizeClass = WindowSizeClass.BREAKPOINTS_V2.computeWindowSizeClass(windowSize.width.value, foldTop.value),
+  )
 }
 
 /**
@@ -95,10 +119,22 @@ internal fun rememberTabletopSplit(): TabletopSplit? {
   val posture = currentWindowAdaptiveInfoV2().windowPosture
   val windowSize = LocalWindowInfo.current.containerSize
   val density = LocalDensity.current
-  return remember(posture, windowSize, density) {
-    computeTabletopSplit(posture, windowSize, density)
+  val fold = LocalTabletopFold.current
+  return remember(posture, windowSize, density, fold) {
+    if (fold != null) {
+      val size = with(density) { DpSize(windowSize.width.toDp(), windowSize.height.toDp()) }
+      computeTabletopSplit(fold, size)
+    } else {
+      computeTabletopSplit(posture, windowSize, density)
+    }
   }
 }
+
+/**
+ * A fold lying across the window while the device stands half open, where the platform's host
+ * finds that out for itself. Null leaves it to the window's posture.
+ */
+val LocalTabletopFold = compositionLocalOf<DpRect?> { null }
 
 /**
  * Lays [content] above the hinge and [bottomContent] below it. Each region only sees the insets

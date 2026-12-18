@@ -5,6 +5,7 @@ package app.campfire.ios.di
 
 import app.campfire.core.di.UiScope
 import app.campfire.ios.CampfireUiViewController
+import app.campfire.ios.navigation.SystemFold
 import app.campfire.ios.navigation.SystemPageBar
 import app.campfire.ios.navigation.SystemTabBar
 import dev.zacsweers.metro.GraphExtension
@@ -19,6 +20,8 @@ interface HomeUiControllerComponent {
   val systemTabBar: SystemTabBar
 
   val systemPageBar: SystemPageBar
+
+  val systemFold: SystemFold
 
   @Provides
   @SingleIn(UiScope::class)
