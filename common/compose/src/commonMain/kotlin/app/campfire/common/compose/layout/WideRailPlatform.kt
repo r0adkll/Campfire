@@ -9,3 +9,9 @@ package app.campfire.common.compose.layout
  * compact rail.
  */
 expect val platformUsesWideRail: Boolean
+
+/**
+ * Whether the wide rail starts at the Medium breakpoint instead of Expanded, as it does on iPad,
+ * where it floats over the content and stays collapsed in windows that narrow.
+ */
+expect val platformUsesWideRailFromMedium: Boolean

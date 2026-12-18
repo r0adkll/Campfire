@@ -4,3 +4,5 @@
 package app.campfire.common.compose.layout
 
 actual val platformUsesWideRail: Boolean = true
+
+actual val platformUsesWideRailFromMedium: Boolean = false

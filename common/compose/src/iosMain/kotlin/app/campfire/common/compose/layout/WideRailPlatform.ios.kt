@@ -16,3 +16,5 @@ actual val platformUsesWideRail: Boolean by lazy {
   UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad &&
     NSProcessInfo.processInfo.isOperatingSystemAtLeastVersion(glassBars)
 }
+
+actual val platformUsesWideRailFromMedium: Boolean get() = platformUsesWideRail

@@ -7,14 +7,13 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
-import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberWideNavigationRailState
@@ -24,13 +23,14 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.LocalWindowChromeInsets
 import app.campfire.common.compose.di.rememberComponent
 import app.campfire.common.compose.glass.LocalGlassBackdrop
 import app.campfire.ui.navigation.HomeNavigationItemIcon
 import app.campfire.ui.navigation.NavigationComponent
+import app.campfire.ui.navigation.drawer.DrawerActions
+import app.campfire.ui.navigation.drawer.DrawerUiEvent
 import campfire.ui.navigation.ui.generated.resources.Res
 import campfire.ui.navigation.ui.generated.resources.action_collapse_navigation
 import campfire.ui.navigation.ui.generated.resources.action_expand_navigation
@@ -60,6 +60,7 @@ fun CampfireWideNavigationRail(
   onNavigationSelected: (Screen) -> Unit,
   accountContent: @Composable WideNavigationRailHeaderScope.() -> Unit,
   modifier: Modifier = Modifier,
+  onChangeTheme: () -> Unit = {},
   navigationComponent: NavigationComponent = rememberComponent(),
 ) {
   val presenter = remember(navigationComponent) {
@@ -67,12 +68,36 @@ fun CampfireWideNavigationRail(
   }
   val state = presenter.presentWideRail()
 
+  // Only the sidebar has room for the drawer's actions, and nowhere else to find them
+  val actions: (@Composable (dismiss: () -> Unit) -> Unit)? = if (LocalGlassBackdrop.current != null) {
+    val drawerState = presenter.presentDrawer()
+    val content: @Composable (dismiss: () -> Unit) -> Unit = { dismiss ->
+      DrawerActions(
+        themeMode = drawerState.themeMode,
+        offline = drawerState.offline,
+        canDetectWifi = drawerState.canDetectWifi,
+        onGoOffline = { drawerState.eventSink(DrawerUiEvent.GoOffline(it)) },
+        onGoOnline = { drawerState.eventSink(DrawerUiEvent.GoOnline) },
+        onCycleThemeMode = { drawerState.eventSink(DrawerUiEvent.CycleThemeMode) },
+        onChangeTheme = {
+          dismiss()
+          onChangeTheme()
+        },
+        modifier = Modifier.fillMaxWidth(),
+      )
+    }
+    content
+  } else {
+    null
+  }
+
   CampfireWideNavigationRailContent(
     state = state,
     selectedNavigation = selectedNavigation,
     onNavigationSelected = onNavigationSelected,
     accountContent = accountContent,
     modifier = modifier,
+    actions = actions,
   )
 }
 
@@ -83,6 +108,7 @@ fun CampfireWideNavigationRailContent(
   onNavigationSelected: (Screen) -> Unit,
   accountContent: @Composable WideNavigationRailHeaderScope.() -> Unit,
   modifier: Modifier = Modifier,
+  actions: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
 ) {
   val railState = rememberWideNavigationRailState(
     initialValue = if (state.expanded) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed,
@@ -108,26 +134,28 @@ fun CampfireWideNavigationRailContent(
     )
   }
 
-  // Floating as glass, the rail's own surface would hide it, and the glass already keeps clear
-  // of the system bars
-  val isGlass = LocalGlassBackdrop.current != null
+  // Floating as glass it is a sidebar instead, which has no surface of its own
+  if (LocalGlassBackdrop.current != null) {
+    CampfireSidebar(
+      state = state,
+      selectedNavigation = selectedNavigation,
+      onNavigationSelected = onNavigationSelected,
+      toggleLabels = SidebarToggleLabels(
+        expand = stringResource(Res.string.action_expand_navigation),
+        collapse = stringResource(Res.string.action_collapse_navigation),
+      ),
+      accountContent = accountContent,
+      actions = actions,
+      modifier = modifier,
+    )
+    return
+  }
+
   WideNavigationRail(
     state = railState,
     modifier = modifier,
-    colors = if (isGlass) {
-      WideNavigationRailDefaults.colors(containerColor = Color.Transparent)
-    } else {
-      WideNavigationRailDefaults.colors()
-    },
-    windowInsets = if (isGlass) WindowInsets(0.dp) else WideNavigationRailDefaults.windowInsets,
     header = {
-      Box(
-        Modifier.padding(
-          start = headerStartPadding,
-          top = if (isGlass) FloatingHeaderTopPadding else 0.dp,
-          end = ExpandedHeaderPadding,
-        ),
-      ) {
+      Box(Modifier.padding(start = headerStartPadding, end = ExpandedHeaderPadding)) {
         headerScope.accountContent()
       }
     },
@@ -158,9 +186,6 @@ fun CampfireWideNavigationRailContent(
 }
 
 private val CollapsedItemSpacing = 4.dp
-
-/** Keeps the header off the rounded top edge of the floating glass panel. */
-private val FloatingHeaderTopPadding = 12.dp
 
 /** Centres a 56dp icon inside the 96dp collapsed rail. */
 private val CollapsedHeaderPadding = 20.dp

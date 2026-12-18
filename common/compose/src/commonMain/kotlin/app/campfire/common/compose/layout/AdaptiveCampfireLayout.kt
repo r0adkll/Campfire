@@ -274,7 +274,14 @@ fun AdaptiveCampfireLayout(
                     )
                     .padding(FloatingChromeMargin)
                     .onSizeChanged {
-                      floatingNavigationInset = with(density) { it.width.toDp() } + FloatingChromeMargin
+                      // Short of Expanded the content only makes room for the collapsed rail, which
+                      // opens over it
+                      val width = with(density) { it.width.toDp() }
+                      floatingNavigationInset = FloatingChromeMargin + if (windowSizeClass.isWidthAtLeastExpanded) {
+                        width
+                      } else {
+                        width.coerceAtMost(FloatingNavigationCollapsedWidth)
+                      }
                     }
                     .then(glass ?: Modifier)
                     .clip(shape),
@@ -469,6 +476,9 @@ private fun SupportingPaneResizeHandle(
 
 /** The gap around the rail and pane where they float, and how round their corners are. */
 private val FloatingChromeMargin = 8.dp
+
+/** As wide as the wide rail is collapsed. */
+private val FloatingNavigationCollapsedWidth = 96.dp
 private val FloatingChromeCornerRadius = 28.dp
 
 val SupportingContentElevation = 6.dp

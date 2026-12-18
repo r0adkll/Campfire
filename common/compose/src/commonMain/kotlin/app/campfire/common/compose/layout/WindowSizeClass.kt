@@ -69,8 +69,8 @@ val WindowSizeClass.usesBottomPlaybackBar: Boolean
 
 /**
  * Return the main navigation type for this size class. Desktop windows between the Expanded and
- * Extra-Large breakpoints get the collapsible wide rail, as does iPad; other mobile devices keep the
- * compact rail there.
+ * Extra-Large breakpoints get the collapsible wide rail, as does iPad, which has it from Medium;
+ * other mobile devices keep the compact rail there.
  * Compact widths (phones in portrait, split-screen panes, narrow desktop windows) get the bottom
  * navigation bar with the secondary destinations behind a modal drawer, which is the Material 3
  * adaptive recommendation for that class regardless of platform.
@@ -79,6 +79,7 @@ val WindowSizeClass.navigationType: NavigationType
   get() = when {
     isWidthAtLeastExtraLarge -> NavigationType.Drawer
     isWidthAtLeastExpanded && platformUsesWideRail -> NavigationType.WideRail
+    isWidthAtLeastMedium && platformUsesWideRailFromMedium -> NavigationType.WideRail
     isWidthAtLeastMedium -> NavigationType.Rail
     else -> NavigationType.BottomNavigation
   }

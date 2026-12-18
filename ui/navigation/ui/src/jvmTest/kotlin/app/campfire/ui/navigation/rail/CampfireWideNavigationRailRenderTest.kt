@@ -8,15 +8,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
+import androidx.window.core.layout.WindowSizeClass
+import androidx.window.core.layout.computeWindowSizeClass
+import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.filled.Home
 import app.campfire.common.compose.icons.outline.Author
@@ -43,6 +49,7 @@ import app.campfire.playlists.api.screen.PlaylistsScreen
 import app.campfire.ui.navigation.HomeNavigationItem
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.jetbrains.skia.EncodedImageFormat
 
@@ -97,6 +104,51 @@ class CampfireWideNavigationRailRenderTest {
     }
   }
 
+  @Test
+  fun `sidebar, collapsed and expanded`() {
+    render("sidebar-collapsed", height = 900) { Sidebar(expanded = false) }
+    render("sidebar-expanded", height = 900) { Sidebar(expanded = true) }
+  }
+
+  @Test
+  fun `sidebar groups its destinations and keeps settings apart`() {
+    val sections = items.toSidebarSections()
+
+    assertEquals(
+      listOf("Home", "Library", "Series", "Authors", "Playlists", "Collections"),
+      sections.browse.map { it.label },
+    )
+    assertEquals(listOf("Upcoming", "Statistics", "Downloads"), sections.activity.map { it.label })
+    assertEquals(listOf("Settings"), sections.pinned.map { it.label })
+  }
+
+  @Composable
+  private fun Sidebar(expanded: Boolean) {
+    CampfireTheme(useDarkColors = false) {
+      CompositionLocalProvider(LocalWindowSizeClass provides WideWindow) {
+        Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+          CampfireSidebar(
+            state = WideNavigationRailUiState(navigationItems = items, expanded = expanded, eventSink = {}),
+            selectedNavigation = HomeScreen,
+            onNavigationSelected = {},
+            toggleLabels = SidebarToggleLabels(expand = "Expand", collapse = "Collapse"),
+            accountContent = {
+              Box(
+                Modifier
+                  .size(width = if (expanded) 232.dp else 56.dp, height = if (expanded) 120.dp else 56.dp)
+                  .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large),
+              )
+            },
+            modifier = Modifier.fillMaxHeight(),
+            actions = {
+              Box(Modifier.fillMaxWidth().height(40.dp).background(MaterialTheme.colorScheme.tertiaryContainer))
+            },
+          )
+        }
+      }
+    }
+  }
+
   @Composable
   private fun Rail(expanded: Boolean) {
     CampfireTheme(useDarkColors = false) {
@@ -136,5 +188,8 @@ class CampfireWideNavigationRailRenderTest {
 
   private companion object {
     const val WIDTH = 420
+
+    /** Wide enough that the sidebar stays open beside the content. */
+    val WideWindow = WindowSizeClass.BREAKPOINTS_V2.computeWindowSizeClass(1000f, 900f)
   }
 }
