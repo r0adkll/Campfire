@@ -102,7 +102,6 @@ import app.campfire.search.api.ui.goToSearchEvent
 import app.campfire.sessions.ui.PlaybackBottomBar
 import app.campfire.sessions.ui.playback.CampfirePlaybackBar
 import app.campfire.sessions.ui.player.DedicatedPlayer
-import app.campfire.sessions.ui.player.WideChromePlacement
 import app.campfire.settings.api.LayoutSettings
 import app.campfire.settings.api.LibraryViewSettings
 import app.campfire.settings.api.ThemeSettings
@@ -750,12 +749,6 @@ private fun LoggedInUi(
                   episodeId = session.episodeId,
                 ),
               )
-            },
-            // The system's tabs lie along the bottom of this half, which leaves no height for a bar
-            wideChrome = if (LocalSystemTabBarState.current != null) {
-              WideChromePlacement.LeadingRailBelowFold
-            } else {
-              WideChromePlacement.TopBar
             },
             modifier = Modifier.fillMaxSize(),
           )

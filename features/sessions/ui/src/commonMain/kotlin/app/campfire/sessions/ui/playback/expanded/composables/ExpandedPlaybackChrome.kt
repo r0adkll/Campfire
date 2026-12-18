@@ -134,9 +134,6 @@ internal fun ExpandedPlaybackTopBar(
  *
  * The clear-queue confirmation expands sideways; its slot keeps the rail's width and lets the
  * confirmation overflow across the content rather than pushing it.
- *
- * [actionsAtBottom] moves the queue toggle down beside [trailingActions], for a rail whose top
- * edge is a fold: a finger cannot press comfortably against the half of the screen standing there.
  */
 @Composable
 internal fun ExpandedPlaybackRail(
@@ -147,7 +144,6 @@ internal fun ExpandedPlaybackRail(
   navigationIcon: @Composable () -> Unit,
   contentColor: Color,
   modifier: Modifier = Modifier,
-  actionsAtBottom: Boolean = false,
   trailingActions: @Composable () -> Unit = { CastButton() },
 ) {
   CompositionLocalProvider(LocalContentColor provides contentColor) {
@@ -161,40 +157,28 @@ internal fun ExpandedPlaybackRail(
     ) {
       navigationIcon()
 
-      val queueToggle: @Composable () -> Unit = {
-        if (hasQueue) {
-          val queueLabel = stringResource(Res.string.action_queue)
-          IconButtonTooltip(text = queueLabel) {
-            IconToggleButton(
-              checked = showQueue,
-              onCheckedChange = onShowQueueChange,
-            ) {
-              PlatformIcon(CampfireIcons.Rounded.QueueMusic, contentDescription = queueLabel)
-            }
+      if (hasQueue) {
+        val queueLabel = stringResource(Res.string.action_queue)
+        IconButtonTooltip(text = queueLabel) {
+          IconToggleButton(
+            checked = showQueue,
+            onCheckedChange = onShowQueueChange,
+          ) {
+            PlatformIcon(CampfireIcons.Rounded.QueueMusic, contentDescription = queueLabel)
           }
         }
       }
-      val clearQueue: @Composable () -> Unit = {
-        if (hasQueue && showQueue) {
-          ClearQueueButton(
-            onConfirmClick = onClearQueue,
-            modifier = Modifier
-              .requiredWidth(RailWidth)
-              .wrapContentWidth(align = Alignment.Start, unbounded = true),
-          )
-        }
+
+      if (hasQueue && showQueue) {
+        ClearQueueButton(
+          onConfirmClick = onClearQueue,
+          modifier = Modifier
+            .requiredWidth(RailWidth)
+            .wrapContentWidth(align = Alignment.Start, unbounded = true),
+        )
       }
 
-      // Either way the toggle stays where it was when the clear button appears next to it
-      if (actionsAtBottom) {
-        Spacer(Modifier.weight(1f))
-        clearQueue()
-        queueToggle()
-      } else {
-        queueToggle()
-        clearQueue()
-        Spacer(Modifier.weight(1f))
-      }
+      Spacer(Modifier.weight(1f))
 
       trailingActions()
     }

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.campfire.audioplayer.model.EqualizerState
+import app.campfire.common.compose.icons.LocalPlatformSymbols
 import app.campfire.core.model.Session
 import app.campfire.libraries.api.LibraryItemValidation
 import app.campfire.sessions.ui.composables.OutputDeviceControl
@@ -81,7 +82,15 @@ internal fun SharedTransitionScope.WideDedicatedPlaybackContent(
   val latestSession by rememberUpdatedState(session)
   val latestPlayerState by rememberUpdatedState(playerState)
   BoxWithConstraints(modifier) {
-    val room = maxHeight - ControlsColumnFixedHeight
+    // The estimate runs a little short, which costs the seek bar's time labels on a half as
+    // tall as the iPhone Duo's. The fuller figure applies only there, so Android's halves keep
+    // the transport sizes they have.
+    val fixedHeight = if (LocalPlatformSymbols.current != null) {
+      ControlsColumnFixedHeight + SystemSymbolsExtraHeight
+    } else {
+      ControlsColumnFixedHeight
+    }
+    val room = maxHeight - fixedHeight
     val showBookTime = room >= SmallTransportButtonSize
     val transportSize = (if (showBookTime) room else room + BookTimeReadoutHeight)
       .coerceIn(SmallTransportButtonSize, ButtonDefaults.LargeContainerHeight)
@@ -154,6 +163,9 @@ private val WideVerticalMargin: Dp = 16.dp
  * breathing room.
  */
 private val ControlsColumnFixedHeight: Dp = 200.dp
+
+/** What [ControlsColumnFixedHeight] leaves out, as measured on the iPhone Duo's lower half. */
+private val SystemSymbolsExtraHeight: Dp = 16.dp
 
 /** The book-time readout, its progress bar and their spacing — reclaimed on the tightest halves. */
 private val BookTimeReadoutHeight: Dp = 28.dp
