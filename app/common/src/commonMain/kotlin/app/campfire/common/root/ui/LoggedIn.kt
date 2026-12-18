@@ -21,7 +21,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -70,6 +72,7 @@ import app.campfire.common.compose.util.withDensity
 import app.campfire.common.compose.widgets.LibraryItemActionsFactory
 import app.campfire.common.compose.widgets.LocalItemCardMarquee
 import app.campfire.common.compose.widgets.LocalLibraryItemActions
+import app.campfire.common.compose.widgets.pagebar.LocalSystemPageBarState
 import app.campfire.common.compose.window.LocalWindowScreenLauncher
 import app.campfire.common.di.UserComponent
 import app.campfire.common.navigator.HomeNavigator
@@ -82,6 +85,8 @@ import app.campfire.common.screens.DetailScreen
 import app.campfire.common.screens.EmptyScreen
 import app.campfire.common.screens.LoginScreen
 import app.campfire.common.screens.WorkspaceScreen
+import app.campfire.core.Platform
+import app.campfire.core.currentPlatform
 import app.campfire.core.logging.bark
 import app.campfire.core.navigation.DeepLink
 import app.campfire.core.session.requiredUserId
@@ -492,14 +497,22 @@ private fun LoggedInUi(
 
   // Where the system draws the tabs, it also draws over everything here, so they step aside for
   // whatever should cover them
+  val isPageCovered = playbackBarExpanded ||
+    drawerState.targetValue == DrawerValue.Open ||
+    overlayHost.currentOverlayData != null
+  val systemPageBar = LocalSystemPageBarState.current
+  if (systemPageBar != null) {
+    SideEffect { systemPageBar.isCovered = isPageCovered }
+    DisposableEffect(systemPageBar) {
+      onDispose { systemPageBar.isCovered = false }
+    }
+  }
+
   val systemTabBar = LocalSystemTabBarState.current
   if (systemTabBar != null) {
     SystemNavigationBar(
       tabBar = systemTabBar,
-      hidden = currentPresentation?.hideBottomNav == true ||
-        playbackBarExpanded ||
-        drawerState.targetValue == DrawerValue.Open ||
-        overlayHost.currentOverlayData != null,
+      hidden = currentPresentation?.hideBottomNav == true || isPageCovered,
       selectedNavigation = rootScreen,
       onNavigationSelected = { homeNavigator.resetRoot(it) },
       state = navigationBarState,
@@ -511,6 +524,8 @@ private fun LoggedInUi(
       overlayHost = overlayHost,
       drawerState = drawerState,
       drawerEnabled = !playbackBarExpanded,
+      // On iOS a swipe from the edge goes back, when there's something to go back to
+      drawerSwipeEnabled = currentPlatform != Platform.IOS || backstack.size <= 1,
 
       drawerContent = {
         CampfireDrawer(

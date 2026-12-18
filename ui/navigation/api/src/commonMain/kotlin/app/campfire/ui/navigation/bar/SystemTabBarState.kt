@@ -22,6 +22,9 @@ class SystemTabBarState {
   var selectedIndex: Int by mutableIntStateOf(0)
   var isHidden: Boolean by mutableStateOf(true)
   var selectedColor: Color by mutableStateOf(Color.Unspecified)
+
+  /** Whether the app is dark, which it can be when the system isn't. Null while that's unknown. */
+  var isDark: Boolean? by mutableStateOf(null)
   var onTabSelected: (Int) -> Unit = {}
 }
 

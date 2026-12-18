@@ -100,6 +100,8 @@ fun AdaptiveCampfireLayout(
   modifier: Modifier = Modifier,
   /** App-wide snackbars, drawn over the content and bottom navigation; position it in the box. */
   snackbarHost: @Composable BoxScope.() -> Unit = {},
+  /** Whether a swipe from the edge opens the drawer. One always closes it. */
+  drawerSwipeEnabled: Boolean = true,
   /** Closes the supporting pane whatever it shows, as when a workspace wants its room for now */
   hideSupportingContent: Boolean = false,
 ) {
@@ -145,6 +147,7 @@ fun AdaptiveCampfireLayout(
       drawerState = drawerState,
       drawerContent = drawerContent,
       gesturesEnabled = isLoggedIn && drawerEnabled,
+      swipeToOpenEnabled = drawerSwipeEnabled,
       bottomContent = bottomPlaybackBar,
       modifier = modifier,
     ) {
@@ -310,6 +313,7 @@ private fun DrawerWithContent(
   bottomContent: @Composable ColumnScope.() -> Unit,
   modifier: Modifier = Modifier,
   gesturesEnabled: Boolean = true,
+  swipeToOpenEnabled: Boolean = true,
   drawerState: DrawerState = rememberDrawerState(DrawerValue.Closed),
   drawerContent: @Composable () -> Unit,
   content: @Composable () -> Unit,
@@ -346,7 +350,7 @@ private fun DrawerWithContent(
       ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = drawerContent,
-        gesturesEnabled = gesturesEnabled,
+        gesturesEnabled = gesturesEnabled && (swipeToOpenEnabled || drawerState.isOpen),
         modifier = modifier,
       ) {
         Column {

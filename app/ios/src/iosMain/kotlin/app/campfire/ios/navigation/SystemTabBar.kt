@@ -32,6 +32,9 @@ class SystemTab(
 /** The UIKit tab bar around the app. Swift implements this. */
 interface SystemTabBarHost {
   fun update(tabs: List<SystemTab>, selectedIndex: Int, isHidden: Boolean, selectedColor: UIColor?)
+
+  /** Null follows the system. */
+  fun updateStyle(isDark: Boolean?)
 }
 
 /** Joins the app's navigation to the UIKit tab bar, when Swift attaches one as [host]. */
@@ -52,6 +55,9 @@ class SystemTabBar {
   @Composable
   internal fun UpdateHostEffect() {
     val host = host ?: return
+    LaunchedEffect(host) {
+      snapshotFlow { state.isDark }.collect { isDark -> host.updateStyle(isDark) }
+    }
     LaunchedEffect(host) {
       snapshotFlow {
         HostState(state.tabs, state.selectedIndex, state.isHidden, state.selectedColor)
@@ -92,7 +98,7 @@ private fun HomeNavigationItem.toSystemTab(): SystemTab = SystemTab(
   },
 )
 
-private fun Color.toUIColor(): UIColor? = if (isSpecified) {
+internal fun Color.toUIColor(): UIColor? = if (isSpecified) {
   UIColor(
     red = red.toDouble(),
     green = green.toDouble(),

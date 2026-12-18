@@ -152,6 +152,7 @@
 
   <string name="cd_back_arrow">Back</string>
   <string name="cd_add_to_collection">Add to collection</string>
+  <string name="cd_cover_color">Cover color %1$d</string>
   <string name="action_theme_swatch">Pick theme color</string>
   <string name="action_close_swatch">Close color picker</string>
   <string name="action_play_episode">Play episode</string>
