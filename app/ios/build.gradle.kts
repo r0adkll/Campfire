@@ -26,6 +26,7 @@ kotlin {
       dependencies {
         implementation(projects.app.common)
         implementation(libs.compose.components.resources)
+        implementation(libs.haze.glass)
       }
     }
   }

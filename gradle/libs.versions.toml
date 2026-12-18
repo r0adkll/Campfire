@@ -29,6 +29,7 @@ coil = "3.6.3"
 circuit = "0.40.0"
 glance = "1.2.0"
 halogen = "0.2.0"
+haze = "2.3.0"
 jb-compose-navigationevent = "1.1.0"
 junit = "4.13.2"
 kotlin = "2.4.21"
@@ -204,6 +205,7 @@ compose-navigationevent = { module = "org.jetbrains.androidx.navigationevent:nav
 halogen-core = { module = "me.mmckenna.halogen:halogen-core", version.ref = "halogen" }
 halogen-compose = { module = "me.mmckenna.halogen:halogen-compose", version.ref = "halogen" }
 halogen-engine = { module = "me.mmckenna.halogen:halogen-engine", version.ref = "halogen" }
+haze-glass = { module = "dev.chrisbanes.haze:haze-glass", version.ref = "haze" }
 halogen-provider-nano = { module = "me.mmckenna.halogen:halogen-provider-nano", version.ref = "halogen" }
 
 materialcolorsutilities = "dev.sasikanth:material-color-utilities:1.0.0-alpha01"

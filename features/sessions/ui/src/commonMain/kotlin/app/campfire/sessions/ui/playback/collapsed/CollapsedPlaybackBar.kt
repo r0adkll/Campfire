@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
@@ -68,6 +69,7 @@ import app.campfire.audioplayer.AudioPlayer
 import app.campfire.audioplayer.model.RunningTimer
 import app.campfire.common.compose.extensions.readoutFormat
 import app.campfire.common.compose.extensions.timeAgo
+import app.campfire.common.compose.glass.rememberGlassSurface
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.rounded.KeyboardDoubleArrowRight
 import app.campfire.common.compose.icons.rounded.Pause
@@ -93,6 +95,8 @@ import app.campfire.sessions.ui.playback.collapsed.ActionState.Dispose
 import app.campfire.sessions.ui.playback.collapsed.ActionState.None
 import app.campfire.sessions.ui.playback.collapsed.ActionState.Open
 import app.campfire.sessions.ui.playback.collapsed.composables.PlaybackThumbnail
+import app.campfire.sessions.ui.playback.collapsed.composables.ThumbnailCornerRadius
+import app.campfire.sessions.ui.playback.collapsed.composables.ThumbnailPadding
 import campfire.features.sessions.ui.generated.resources.Res
 import campfire.features.sessions.ui.generated.resources.action_pause
 import campfire.features.sessions.ui.generated.resources.action_play
@@ -109,6 +113,10 @@ import org.jetbrains.compose.resources.stringResource
 internal val BaseShadowElevation = 2.dp
 internal val ShadowElevation = 4.dp
 internal val TonalElevation = 2.dp
+
+private val SolidShape = RoundedCornerShape(12.dp)
+private val GlassCornerRadius = 22.dp
+private val GlassShape = RoundedCornerShape(GlassCornerRadius)
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -148,12 +156,14 @@ internal fun <T> T.CollapsedPlaybackBar(
     },
   )
 
+  val glass = rememberGlassSurface(GlassShape, surfaceColor)
+
   Surface(
-    color = surfaceColor,
+    color = if (glass != null) Color.Transparent else surfaceColor,
     contentColor = surfaceContentColor,
-    shape = RoundedCornerShape(12.dp),
-    shadowElevation = shadowElevation,
-    tonalElevation = tonalElevation,
+    shape = if (glass != null) GlassShape else SolidShape,
+    shadowElevation = if (glass != null) 0.dp else shadowElevation,
+    tonalElevation = if (glass != null) 0.dp else tonalElevation,
     onClick = onClick,
     modifier = modifier
       .wrapContentWidth()
@@ -161,7 +171,8 @@ internal fun <T> T.CollapsedPlaybackBar(
         rememberSharedContentState(SharedBounds),
         animatedVisibilityScope = this@CollapsedPlaybackBar,
       )
-      .draggablePlaybackBar(dragState),
+      .draggablePlaybackBar(dragState)
+      .then(glass ?: Modifier),
     border = when (dragState.actionState) {
       None -> null
       Open -> BorderStroke(1.dp, MaterialTheme.colorScheme.secondary)
@@ -180,6 +191,12 @@ internal fun <T> T.CollapsedPlaybackBar(
 
     CollapsedPlaybackBarContent(
       dragState = dragState,
+      // Follows the curve of the bar it's set into
+      thumbnailCornerRadius = if (glass != null) {
+        GlassCornerRadius - ThumbnailPadding
+      } else {
+        ThumbnailCornerRadius
+      },
       title = title,
       thumbnailUrl = thumbnailUrl,
       thumbnailContentDescription = thumbnailContentDescription,
@@ -210,6 +227,7 @@ internal fun <T> T.CollapsedPlaybackBar(
 @Composable
 private fun CollapsedPlaybackBarContent(
   dragState: PlaybackBarDragState,
+  thumbnailCornerRadius: Dp,
   title: String,
   thumbnailUrl: String?,
   thumbnailContentDescription: String?,
@@ -242,6 +260,7 @@ private fun CollapsedPlaybackBarContent(
         runningTimer = runningTimer,
         availableSync = availableSync,
         dragState = dragState,
+        cornerRadius = thumbnailCornerRadius,
       )
 
       Spacer(Modifier.width(12.dp))

@@ -99,6 +99,8 @@ import app.campfire.settings.api.LibraryViewSettings
 import app.campfire.settings.api.ThemeSettings
 import app.campfire.ui.navigation.bar.CampfireNavigationBar
 import app.campfire.ui.navigation.bar.LocalNavigationBarState
+import app.campfire.ui.navigation.bar.LocalSystemTabBarState
+import app.campfire.ui.navigation.bar.SystemNavigationBar
 import app.campfire.ui.navigation.bar.rememberCampfireNavigationBarState
 import app.campfire.ui.navigation.drawer.CampfireDrawer
 import app.campfire.ui.navigation.rail.CampfireNavigationRail
@@ -487,6 +489,23 @@ private fun LoggedInUi(
 
   // Search View wiring
   val navigationBarState = rememberCampfireNavigationBarState()
+
+  // Where the system draws the tabs, it also draws over everything here, so they step aside for
+  // whatever should cover them
+  val systemTabBar = LocalSystemTabBarState.current
+  if (systemTabBar != null) {
+    SystemNavigationBar(
+      tabBar = systemTabBar,
+      hidden = currentPresentation?.hideBottomNav == true ||
+        playbackBarExpanded ||
+        drawerState.targetValue == DrawerValue.Open ||
+        overlayHost.currentOverlayData != null,
+      selectedNavigation = rootScreen,
+      onNavigationSelected = { homeNavigator.resetRoot(it) },
+      state = navigationBarState,
+    )
+  }
+
   val adaptiveLayout: @Composable (Modifier) -> Unit = { layoutModifier ->
     AdaptiveCampfireLayout(
       overlayHost = overlayHost,
@@ -513,7 +532,9 @@ private fun LoggedInUi(
           },
         )
       },
-      bottomBarNavigation = {
+      bottomBarNavigation = bottomBar@{
+        if (systemTabBar != null) return@bottomBar
+
         val shouldHideNavBar = currentPresentation?.hideBottomNav == true || playbackBarExpanded
 
         LaunchedEffect(shouldHideNavBar) {
@@ -529,7 +550,9 @@ private fun LoggedInUi(
           modifier = Modifier.fillMaxWidth(),
         )
       },
-      railNavigation = {
+      railNavigation = rail@{
+        if (systemTabBar != null) return@rail
+
         CampfireNavigationRail(
           selectedNavigation = rootScreen,
           onNavigationSelected = { homeNavigator.resetRoot(it) },

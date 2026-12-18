@@ -49,6 +49,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import app.campfire.common.compose.LocalWindowSizeClass
+import app.campfire.common.compose.glass.LocalGlassBackdrop
+import app.campfire.common.compose.glass.glassSource
+import app.campfire.common.compose.glass.rememberGlassBackdrop
 import app.campfire.common.compose.navigation.LocalDrawerState
 import app.campfire.common.compose.navigation.LocalUserSession
 import app.campfire.core.Platform
@@ -206,11 +209,18 @@ fun AdaptiveCampfireLayout(
                 LocalContentLayout provides ContentLayout.Root,
                 LocalSupportingContentState provides supportingContentState,
               ) {
+                val backdrop = rememberGlassBackdrop()
                 Box {
-                  content()
+                  if (backdrop != null) {
+                    Box(Modifier.fillMaxSize().glassSource(backdrop)) { content() }
+                  } else {
+                    content()
+                  }
 
                   if (!usesBottomPlaybackBar) {
-                    playbackBarContent()
+                    CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+                      playbackBarContent()
+                    }
                   }
                 }
               }

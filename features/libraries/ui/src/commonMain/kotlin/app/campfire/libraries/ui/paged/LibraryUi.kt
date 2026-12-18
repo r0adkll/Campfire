@@ -28,6 +28,7 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,6 +43,9 @@ import androidx.paging.compose.itemKey
 import app.campfire.common.compose.CampfireWindowInsets
 import app.campfire.common.compose.OverlappedNavigationBarInsets
 import app.campfire.common.compose.extensions.plus
+import app.campfire.common.compose.glass.LocalGlassBackdrop
+import app.campfire.common.compose.glass.glassSource
+import app.campfire.common.compose.glass.rememberGlassBackdrop
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.rounded.Podcasts
 import app.campfire.common.compose.layout.DefaultAdaptiveColumnSize
@@ -101,15 +105,18 @@ fun LibraryUi(
 
   val listState = rememberLazyListState()
   val gridState = rememberLazyGridState()
+  val backdrop = rememberGlassBackdrop()
 
   Scaffold(
     topBar = {
       // Injected appbar that injects its own presenter to consistently load its state
       // across multiple services.
-      campfireAppBar(
-        Modifier,
-        appBarBehavior,
-      )
+      CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+        campfireAppBar(
+          Modifier,
+          appBarBehavior,
+        )
+      }
     },
     floatingActionButton = {
       val bottomMargin = withDensity { 16.dp.roundToPx() }
@@ -152,6 +159,7 @@ fun LibraryUi(
     val filter = state.filter
     val sort = state.sort
     LoadedContent(
+      modifier = Modifier.glassSource(backdrop),
       count = { ItemCount(totalItemCount, isPodcastLibrary) },
       lazyPagingItems = state.lazyPagingItems,
       offlineStates = state.offlineStates,

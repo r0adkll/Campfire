@@ -17,11 +17,15 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.CampfireWindowInsets
+import app.campfire.common.compose.glass.LocalGlassBackdrop
+import app.campfire.common.compose.glass.glassSource
+import app.campfire.common.compose.glass.rememberGlassBackdrop
 import app.campfire.common.compose.tracing.TraceEffect
 import app.campfire.common.compose.widgets.CampfireLoadingIndicator
 import app.campfire.common.compose.widgets.EmptyState
@@ -62,14 +66,18 @@ fun HomeScreen(
 
   TraceEffect("Home")
 
+  val backdrop = rememberGlassBackdrop()
+
   Scaffold(
     topBar = {
       // Injected appbar that injects its own presenter to consistently load its state
       // across multiple services.
-      campfireAppbar(
-        Modifier,
-        appBarBehavior,
-      )
+      CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+        campfireAppbar(
+          Modifier,
+          appBarBehavior,
+        )
+      }
     },
     modifier = modifier.nestedScroll(appBarBehavior.nestedScrollConnection),
     contentWindowInsets = CampfireWindowInsets,
@@ -79,7 +87,9 @@ fun HomeScreen(
       isRefreshing = state.isRefreshing,
       onRefresh = { state.eventSink(HomeUiEvent.Refresh) },
       state = pullToRefreshState,
-      modifier = Modifier.fillMaxSize(),
+      modifier = Modifier
+        .fillMaxSize()
+        .glassSource(backdrop),
       indicator = {
         CampfireLoadingIndicator(
           state = pullToRefreshState,
