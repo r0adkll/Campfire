@@ -3,7 +3,9 @@
 
 package app.campfire.common.image
 
+import app.campfire.core.Platform
 import app.campfire.core.app.AppInitializer
+import app.campfire.core.currentPlatform
 import app.campfire.core.di.AppScope
 import app.campfire.covers.api.OfflineCovers
 import app.campfire.network.di.UserClient
@@ -37,6 +39,7 @@ class CoilAppInitializer(
         .components {
           add(OfflineCoverInterceptor(offlineCovers))
           add(CoverSizingInterceptor())
+          if (currentPlatform == Platform.IOS) add(RevalidatingInterceptor())
           add(
             KtorNetworkFetcherFactory(
               httpClient = {

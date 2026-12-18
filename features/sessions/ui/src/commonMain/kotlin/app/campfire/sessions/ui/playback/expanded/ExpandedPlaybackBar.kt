@@ -24,12 +24,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -201,7 +203,8 @@ internal fun ExpandedPlaybackBar(
 
   val actualVerticalOffset = ExpandedVerticalOffsetFactor * easedOffset
   val actualHorizontalOffset = ExpandedHorizontalOffsetFactor * easedOffset
-  val actualCornerRadius = if (!fillsWindow && windowSizeClass.isSupportingPaneEnabled) {
+  val isFloating = !fillsWindow && windowSizeClass.isSupportingPaneEnabled
+  val actualCornerRadius = if (isFloating) {
     ExpandedCornerRadiusFactor
   } else {
     ExpandedCornerRadiusFactor * easedOffset
@@ -226,6 +229,16 @@ internal fun ExpandedPlaybackBar(
     contentColor = contentColor,
     modifier = modifier
       .fillMaxSize()
+      .fluentIf(isFloating) {
+        // A window over the app, no bigger than a phone's player. Short of room it's the cover,
+        // the one part of the player sized by what's left over, that gives way first.
+        systemBarsPadding()
+          .padding(FloatingWindowMargin)
+          .wrapContentSize(Alignment.BottomStart)
+          .widthIn(max = FloatingWindowWidth)
+          .heightIn(max = FloatingWindowMaxHeight)
+          .fillMaxSize()
+      }
       .sharedBounds(
         rememberSharedContentState(SharedBounds),
         animatedVisibilityScope = animatedVisibilityScope,
@@ -655,3 +668,7 @@ internal fun PlaybackTools(
     modifier = modifier.height(72.dp),
   )
 }
+
+private val FloatingWindowWidth = 460.dp
+private val FloatingWindowMaxHeight = 770.dp
+private val FloatingWindowMargin = 8.dp
