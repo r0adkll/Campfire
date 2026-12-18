@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -33,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.CampfireWindowInsets
+import app.campfire.common.compose.ScrollingTopAppBarInsets
 import app.campfire.common.compose.extensions.plus
 import app.campfire.common.compose.widgets.CampfireTopAppBar
 import app.campfire.common.compose.widgets.ErrorListState
@@ -85,8 +85,7 @@ fun SeriesDetail(
         title = { Text(screen.seriesName) },
         scrollBehavior = scrollBehavior,
         windowInsets = WindowInsets(),
-        contentPadding = WindowInsets.statusBars
-          .asPaddingValues(),
+        contentPadding = ScrollingTopAppBarInsets.asPaddingValues(),
         navigationIcon = {
           NavigationBackButton(onClick = { eventSink(SeriesDetailUiEvent.Back) })
         },

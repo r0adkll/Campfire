@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.campfire.common.compose.extensions.plus
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.rounded.Error
 import app.campfire.common.compose.widgets.AuthorCard
@@ -58,11 +59,12 @@ fun ShelfContent(
   onViewAllUpcomingClick: () -> Unit,
   modifier: Modifier = Modifier,
   state: LazyListState = rememberLazyListState(),
+  sidePadding: PaddingValues = PaddingValues(),
 ) {
   @Suppress("UNCHECKED_CAST")
   when (shelf.entities) {
-    LoadState.Loading -> LoadingShelfContent(modifier)
-    LoadState.Error -> ErrorShelfContent(shelf, modifier)
+    LoadState.Loading -> LoadingShelfContent(modifier.padding(sidePadding))
+    LoadState.Error -> ErrorShelfContent(shelf, modifier.padding(sidePadding))
     is LoadState.Loaded<*> -> LoadedShelfContent(
       shelf = shelf,
       entities = shelf.entities.data as List<ShelfEntity>,
@@ -72,6 +74,7 @@ fun ShelfContent(
       onViewAllUpcomingClick = onViewAllUpcomingClick,
       modifier = modifier,
       state = state,
+      sidePadding = sidePadding,
     )
   }
 }
@@ -133,12 +136,13 @@ private fun LoadedShelfContent(
   onItemClick: (Any) -> Unit,
   modifier: Modifier = Modifier,
   state: LazyListState = rememberLazyListState(),
+  sidePadding: PaddingValues = PaddingValues(),
 ) {
   LazyRow(
     state = state,
     modifier = modifier,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
-    contentPadding = PaddingValues(horizontal = 16.dp),
+    contentPadding = sidePadding + PaddingValues(horizontal = 16.dp),
   ) {
     items(
       items = entities,

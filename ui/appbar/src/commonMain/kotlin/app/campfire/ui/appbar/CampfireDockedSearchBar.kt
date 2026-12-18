@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.LocalWindowChromeInsets
+import app.campfire.common.compose.SystemSideInsets
 import app.campfire.common.compose.extensions.plus
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.rounded.Close
@@ -145,6 +146,7 @@ private fun CampfireDockedSearchBar(
     contentPadding = SearchBarDefaults.windowInsets
       .add(LocalWindowChromeInsets.current)
       .only(WindowInsetsSides.Top)
+      .add(SystemSideInsets)
       .asPaddingValues() + PaddingValues(horizontal = 8.dp),
   )
 

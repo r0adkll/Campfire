@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -53,9 +52,11 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.campfire.common.compose.CampfireWindowInsets
+import androidx.compose.ui.unit.max
 import app.campfire.common.compose.LocalWindowChromeInsets
+import app.campfire.common.compose.SystemSideInsets
 import app.campfire.common.compose.extensions.plus
 import app.campfire.common.compose.glass.rememberGlassSurface
 import app.campfire.common.compose.icons.CampfireIcons
@@ -65,7 +66,6 @@ import app.campfire.common.compose.icons.rounded.Search
 import app.campfire.common.compose.widgets.IconButtonTooltip
 import app.campfire.common.compose.widgets.UpdateIndicator
 import app.campfire.search.api.ui.SearchComponent
-import app.campfire.ui.navigation.bar.LocalSystemTabBarState
 import app.campfire.ui.theming.api.widgets.ThemeIconContent
 import campfire.ui.appbar.generated.resources.Res
 import campfire.ui.appbar.generated.resources.action_back
@@ -92,15 +92,16 @@ internal fun CampfireSearchAppBar(
     navigationIcon = if (themeIconEnabled) {
       {
         // Bare, the icon gets lost over whatever scrolls behind it
+        val glassHeight = searchFieldHeight()
         val glass = rememberGlassSurface(
-          shape = GlassShape,
+          shape = RoundedCornerShape(glassHeight / 2),
           tint = MaterialTheme.colorScheme.surfaceContainerHigh,
           outlined = false,
         )
         Box(
           contentAlignment = Alignment.Center,
           // As tall as the search field's glass beside it
-          modifier = if (glass != null) glass.size(GlassHeight) else Modifier,
+          modifier = if (glass != null) glass.size(glassHeight) else Modifier,
         ) {
           themeIconContent.Content(
             onClick = onNavigationClick,
@@ -214,22 +215,15 @@ private fun CampfireSearchAppBar(
       )
     }
 
-  // The system tab bar can sit on either side of the screen, and the side it's on is a safe area
-  val sideInsets = if (LocalSystemTabBarState.current != null) {
-    CampfireWindowInsets.only(WindowInsetsSides.Horizontal)
-  } else {
-    WindowInsets()
-  }
-
   val glass = rememberGlassSurface(
-    shape = GlassShape,
+    shape = RoundedCornerShape(searchFieldHeight() / 2),
     tint = MaterialTheme.colorScheme.surfaceContainerHigh,
   )
 
   AppBarWithSearch(
     state = searchBarState,
     inputField = if (glass != null) {
-      { Box(Modifier.padding(GlassOutlineWidth).then(glass).height(GlassHeight)) { inputField() } }
+      { Box(Modifier.padding(GlassOutlineWidth).then(glass)) { inputField() } }
     } else {
       inputField
     },
@@ -253,7 +247,7 @@ private fun CampfireSearchAppBar(
     contentPadding = SearchBarDefaults.windowInsets
       .add(LocalWindowChromeInsets.current)
       .only(WindowInsetsSides.Top)
-      .add(sideInsets)
+      .add(SystemSideInsets)
       .asPaddingValues() + PaddingValues(horizontal = 8.dp),
   )
 
@@ -285,6 +279,13 @@ private fun CampfireSearchAppBar(
   }
 }
 
-private val GlassHeight = 56.dp
-private val GlassShape = RoundedCornerShape(GlassHeight / 2)
+/** How tall the search field measures, which grows with the system's text size. */
+@Composable
+private fun searchFieldHeight(): Dp {
+  val textHeight = with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() }
+  return max(SearchBarDefaults.InputFieldHeight, textHeight + InputFieldPadding * 2)
+}
+
+/** What the search field puts above and below its text. */
+private val InputFieldPadding = 16.dp
 private val GlassOutlineWidth = 1.dp

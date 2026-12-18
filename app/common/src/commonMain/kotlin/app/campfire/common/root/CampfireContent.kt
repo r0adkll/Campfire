@@ -4,8 +4,10 @@
 package app.campfire.common.root
 
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
@@ -80,9 +82,12 @@ class CampfireContent(
     modifier: Modifier = Modifier,
   ) = CampfireRoot(
     onRootPop = onRootPop,
+    // Only the top, for a caption bar. iOS counts the sides it keeps clear as system bars too, but
+    // screens inset for those themselves.
     windowInsets = WindowInsets.systemBars
       .exclude(WindowInsets.statusBars)
-      .exclude(WindowInsets.navigationBars),
+      .exclude(WindowInsets.navigationBars)
+      .only(WindowInsetsSides.Top),
     deepLink = deepLink,
     themeSettings = themeSettings,
     layoutSettings = layoutSettings,

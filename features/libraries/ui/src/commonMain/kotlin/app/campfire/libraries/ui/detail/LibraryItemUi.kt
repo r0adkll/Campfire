@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,6 +51,7 @@ import app.campfire.analytics.events.Click
 import app.campfire.collections.api.ui.AddToCollectionDialog
 import app.campfire.common.compose.CampfireWindowInsets
 import app.campfire.common.compose.LocalWindowSizeClass
+import app.campfire.common.compose.ScrollingTopAppBarInsets
 import app.campfire.common.compose.currentWindowSizeClass
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.rounded.LibraryAdd
@@ -165,8 +167,7 @@ fun LibraryItemContent(
         title = {},
         scrollBehavior = scrollBehavior,
         windowInsets = WindowInsets(),
-        contentPadding = WindowInsets.statusBars
-          .asPaddingValues(),
+        contentPadding = ScrollingTopAppBarInsets.asPaddingValues(),
         navigationIcon = {
           NavigationBackButton(onClick = {
             state.eventSink(LibraryItemUiEvent.OnBack)
@@ -330,7 +331,7 @@ private fun LoadedState(
     modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(
       start = contentPadding.calculateStartPadding(LocalLayoutDirection.current),
-      end = contentPadding.calculateStartPadding(LocalLayoutDirection.current),
+      end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
       top = contentPadding.calculateTopPadding(),
       bottom = 0.dp,
     ),
