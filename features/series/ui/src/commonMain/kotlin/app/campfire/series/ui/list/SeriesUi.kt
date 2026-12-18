@@ -17,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -28,6 +29,9 @@ import androidx.paging.compose.itemKey
 import app.campfire.common.compose.CampfireWindowInsets
 import app.campfire.common.compose.OverlappedNavigationBarInsets
 import app.campfire.common.compose.extensions.plus
+import app.campfire.common.compose.glass.LocalGlassBackdrop
+import app.campfire.common.compose.glass.glassSource
+import app.campfire.common.compose.glass.rememberGlassBackdrop
 import app.campfire.common.compose.layout.DefaultAdaptiveColumnSize
 import app.campfire.common.compose.layout.LargeAdaptiveColumnSize
 import app.campfire.common.compose.layout.LazyCampfireGrid
@@ -75,19 +79,23 @@ fun Series(
   AttachScrollBehaviorToLocalNavigationBar(appBarBehavior)
 
   val overlayHost = LocalOverlayHost.current
+  val backdrop = rememberGlassBackdrop()
   Scaffold(
     topBar = {
       // Injected appbar that injects its own presenter to consistently load its state
       // across multiple services.
-      campfireAppBar(
-        Modifier,
-        appBarBehavior,
-      )
+      CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+        campfireAppBar(
+          Modifier,
+          appBarBehavior,
+        )
+      }
     },
     modifier = modifier.nestedScroll(appBarBehavior.nestedScrollConnection),
     contentWindowInsets = CampfireWindowInsets.exclude(OverlappedNavigationBarInsets),
   ) { paddingValues ->
     LoadedState(
+      modifier = Modifier.glassSource(backdrop),
       totalCount = state.totalCount,
       lazyPagingItems = state.lazyPagingItems,
       filter = state.filter,
