@@ -57,6 +57,7 @@ import app.campfire.common.compose.icons.rounded.Replay30
 import app.campfire.common.compose.icons.rounded.Replay5
 import app.campfire.common.compose.icons.rounded.Search
 import app.campfire.common.compose.icons.rounded.Settings
+import app.campfire.common.compose.icons.rounded.SideNavigation
 import app.campfire.common.compose.icons.rounded.SkipNext
 import app.campfire.common.compose.icons.rounded.SkipPrevious
 import app.campfire.common.compose.icons.rounded.Snooze
@@ -141,6 +142,7 @@ private val SymbolNames: Map<String, String> = mapOf(
   CampfireIcons.Rounded.QueryStats.name to "chart.line.uptrend.xyaxis",
   CampfireIcons.Rounded.CloudDownload.name to "arrow.down.circle",
   CampfireIcons.Rounded.Settings.name to "gearshape",
+  CampfireIcons.Rounded.SideNavigation.name to "sidebar.left",
   CampfireIcons.Rounded.ArrowBack.name to "chevron.left",
   CampfireIcons.Rounded.Close.name to "xmark",
   CampfireIcons.Rounded.KeyboardArrowDown.name to "chevron.down",

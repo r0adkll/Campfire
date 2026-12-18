@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.layout.ContentLayout
 import app.campfire.common.compose.layout.LocalContentLayout
@@ -75,20 +80,31 @@ internal val HorizontalSafeInsets: WindowInsets
       ContentLayout.Supporting -> WindowInsetsSides.End
       ContentLayout.Root -> {
         // Where the platform draws the navigation there's no rail, whatever the window's size
+        val floatingNavigation = LocalFloatingNavigationInset.current
         val navigationOwnsStart = LocalSystemPageBarState.current == null &&
+          floatingNavigation == 0.dp &&
           LocalWindowSizeClass.current.navigationType != NavigationType.BottomNavigation
         val paneOwnsEnd = LocalSupportingContentState.current == SupportingContentState.Open
+        // Navigation floating over the content takes its room on top of the window's own inset
+        val floatingInsets = WindowInsets(left = floatingNavigation)
         when {
           navigationOwnsStart && paneOwnsEnd -> return WindowInsets(0.dp)
           navigationOwnsStart -> WindowInsetsSides.End
-          paneOwnsEnd -> WindowInsetsSides.Start
-          else -> WindowInsetsSides.Horizontal
+          paneOwnsEnd -> return horizontalSafeInsets(WindowInsetsSides.Start).add(floatingInsets)
+          else -> return horizontalSafeInsets(WindowInsetsSides.Horizontal).add(floatingInsets)
         }
       }
     }
 
     return horizontalSafeInsets(sides)
   }
+
+/**
+ * How far navigation floating over the root content reaches in from the leading edge, for that
+ * content to keep clear of while still drawing beneath it. Zero wherever navigation sits beside
+ * the content instead.
+ */
+val LocalFloatingNavigationInset = compositionLocalOf { 0.dp }
 
 // Union rather than add, so a cutout that overlaps the system bars is only counted once.
 @Composable
@@ -117,7 +133,29 @@ internal val SupportingPaneSideInsets: WindowInsets
  * bar collapses past the status bar rather than stopping under it.
  */
 val ScrollingTopAppBarInsets: WindowInsets
-  @Composable get() = WindowInsets.statusBars.add(SystemSideInsets)
+  @Composable get() = if (LocalSupportingPaneFloats.current) {
+    SystemSideInsets
+  } else {
+    WindowInsets.statusBars.add(SystemSideInsets)
+  }
+
+/**
+ * Whether the calling content is in a supporting pane that floats clear of the status bar, which
+ * leaves it nothing at the top to keep out from under.
+ */
+val LocalSupportingPaneFloats = compositionLocalOf { false }
+
+/**
+ * Where floating navigation says it has opened over the content, by setting what closes it again:
+ * a tap on the content then does that.
+ */
+@Stable
+class FloatingNavigationOverlay {
+  var onDismiss: (() -> Unit)? by mutableStateOf(null)
+}
+
+/** Null where the navigation doesn't float. */
+val LocalFloatingNavigationOverlay = compositionLocalOf<FloatingNavigationOverlay?> { null }
 
 /**
  * The bottom edge of the system navigation bar, which the in-app navigation bar already draws over.

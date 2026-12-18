@@ -50,6 +50,7 @@ import app.campfire.analytics.Analytics
 import app.campfire.analytics.events.ActionEvent
 import app.campfire.analytics.events.ScreenType
 import app.campfire.analytics.events.ScreenViewEvent
+import app.campfire.common.compose.LocalFloatingNavigationInset
 import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.back.OverlayPriorityBackHandler
 import app.campfire.common.compose.extensions.shouldUseDarkColors
@@ -590,6 +591,7 @@ private fun LoggedInUi(
         CampfireWideNavigationRail(
           selectedNavigation = rootScreen,
           onNavigationSelected = { homeNavigator.resetRoot(it) },
+          onOpenScreen = { homeNavigator.goTo(it) },
           accountContent = {
             RailAccountSwitcher(
               expanded = expanded,
@@ -650,42 +652,48 @@ private fun LoggedInUi(
                 .calculateBottomPadding().toPx()
             }
 
-            CampfirePlaybackBar(
-              enabled = currentPresentation?.hidePlaybackBar != true,
-              expanded = playbackBarExpanded,
-              onExpansionChange = {
-                Analytics.send(ActionEvent("playback_bar", if (it) "expanded" else "collapsed"))
-                playbackBarExpanded = it
-              },
-              navigator = homeNavigator,
-              offset = {
-                if (!windowSizeClass.isSupportingPaneEnabled) {
-                  val dy = navigationBarState.playbackBarOffset().roundToInt()
-                  IntOffset(0, -dy)
-                } else {
-                  IntOffset(0, -bottomSystemInset.fastRoundToInt())
-                }
-              },
-              fillsWindow = systemTabBar != null,
-              collapsedModifier = if (systemTabBar != null) {
-                Modifier
-                  .padding(end = paneWidth)
-                  .widthIn(max = 500.dp)
-              } else {
-                Modifier
-              },
-              modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fluentIf(systemTabBar == null) {
-                  widthIn(
-                    max = if (windowSizeClass.isLandscapePhone) {
-                      700.dp
-                    } else {
-                      500.dp
-                    },
-                  ).fillMaxWidth()
+            // The bar moves over past navigation floating at the side, whole, rather than
+            // squeezing its contents in beside it
+            val floatingNavigationInset = LocalFloatingNavigationInset.current
+            CompositionLocalProvider(LocalFloatingNavigationInset provides 0.dp) {
+              CampfirePlaybackBar(
+                enabled = currentPresentation?.hidePlaybackBar != true,
+                expanded = playbackBarExpanded,
+                onExpansionChange = {
+                  Analytics.send(ActionEvent("playback_bar", if (it) "expanded" else "collapsed"))
+                  playbackBarExpanded = it
                 },
-            )
+                navigator = homeNavigator,
+                offset = {
+                  if (!windowSizeClass.isSupportingPaneEnabled) {
+                    val dy = navigationBarState.playbackBarOffset().roundToInt()
+                    IntOffset(0, -dy)
+                  } else {
+                    IntOffset(0, -bottomSystemInset.fastRoundToInt())
+                  }
+                },
+                fillsWindow = systemTabBar != null,
+                collapsedModifier = if (systemTabBar != null) {
+                  Modifier
+                    .padding(end = paneWidth)
+                    .widthIn(max = 500.dp)
+                } else {
+                  Modifier
+                },
+                modifier = Modifier
+                  .align(Alignment.BottomStart)
+                  .padding(start = floatingNavigationInset)
+                  .fluentIf(systemTabBar == null) {
+                    widthIn(
+                      max = if (windowSizeClass.isLandscapePhone) {
+                        700.dp
+                      } else {
+                        500.dp
+                      },
+                    ).fillMaxWidth()
+                  },
+              )
+            }
           }
 
           else -> PlaybackBottomBar(

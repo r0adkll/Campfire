@@ -7,6 +7,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -21,6 +24,7 @@ import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.ExpandedDockedSearchBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarScrollBehavior
 import androidx.compose.material3.SearchBarValue
@@ -34,10 +38,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.LocalWindowChromeInsets
 import app.campfire.common.compose.SystemSideInsets
 import app.campfire.common.compose.extensions.plus
+import app.campfire.common.compose.glass.rememberGlassSurface
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.rounded.Close
 import app.campfire.common.compose.icons.rounded.Search
@@ -137,9 +144,30 @@ private fun CampfireDockedSearchBar(
     )
   }
 
+  val glass = rememberGlassSurface(
+    shape = RoundedCornerShape(searchFieldHeight() / 2),
+    tint = MaterialTheme.colorScheme.surfaceContainerHigh,
+  )
+
   AppBarWithSearch(
     state = searchBarState,
-    inputField = inputField,
+    inputField = if (glass != null) {
+      { Box(Modifier.padding(GlassOutlineWidth).then(glass)) { inputField() } }
+    } else {
+      inputField
+    },
+    // The bar clips to its shape, and the glass draws its outline just outside its own
+    shape = if (glass != null) RectangleShape else SearchBarDefaults.inputFieldShape,
+    colors = if (glass != null) {
+      SearchBarDefaults.appBarWithSearchColors(
+        searchBarColors = SearchBarDefaults.colors(containerColor = Color.Transparent),
+        scrolledSearchBarContainerColor = Color.Transparent,
+        appBarContainerColor = Color.Transparent,
+        scrolledAppBarContainerColor = Color.Transparent,
+      )
+    } else {
+      SearchBarDefaults.appBarWithSearchColors()
+    },
     scrollBehavior = scrollBehavior,
     modifier = modifier.fillMaxWidth(),
     windowInsets = WindowInsets(),

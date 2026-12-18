@@ -86,7 +86,13 @@ private fun CampfireAppBarContent(
   val windowSizeClass by rememberUpdatedState(LocalWindowSizeClass.current)
   // With the system drawing the tabs there is no rail to carry the menu button
   val hasSystemTabBar = LocalSystemTabBarState.current != null
-  if (windowSizeClass.isSupportingPaneEnabled && !windowSizeClass.isLandscapePhone && !hasSystemTabBar) {
+  // The wide rail carries the account and has no drawer for the compact bar's icon to open
+  val hasWideRail = windowSizeClass.navigationType == NavigationType.WideRail
+  if (
+    (windowSizeClass.isSupportingPaneEnabled || hasWideRail) &&
+    !windowSizeClass.isLandscapePhone &&
+    !hasSystemTabBar
+  ) {
     ExpandedCampfireAppBar(
       searchComponent = searchComponent,
       // The wide rail and the permanent drawer already show the library picker
