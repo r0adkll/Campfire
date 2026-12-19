@@ -48,6 +48,13 @@
         "/^androidx\\.compose(\\.|:|$)/"
       ],
       "allowedVersions": "/^\\d+(\\.\\d+)+(-(alpha|beta|rc)\\d+)?$/"
+    },
+    {
+      "description": "Hold kotlinx-datetime below 0.9.0: its JvmTimeZone.toString() calls java.time.zone.ZoneRulesProvider, which Android doesn't have, so R8 fails the release build",
+      "matchPackageNames": [
+        "org.jetbrains.kotlinx:kotlinx-datetime"
+      ],
+      "allowedVersions": "!/^0\\.9\\.0/"
     }
   ]
 }
