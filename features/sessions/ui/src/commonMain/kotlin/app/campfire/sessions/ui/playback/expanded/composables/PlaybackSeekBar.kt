@@ -6,15 +6,18 @@ package app.campfire.sessions.ui.playback.expanded.composables
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +49,7 @@ import kotlin.time.Duration
 
 val DefaultThumbSize = DpSize(4.dp, 44.dp)
 val SmallThumbSize = DpSize(4.dp, 32.dp)
+private val SlimThumbWidth = 4.dp
 
 private val SeekableStates = setOf(
   AudioPlayer.State.Playing,
@@ -183,7 +188,7 @@ internal fun PlaybackSeekBar(
   }
 }
 
-/** Thin and without a thumb, thickening under the finger. */
+/** Thin, with a slight thumb, both thickening under the finger. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SlimWavySlider(
@@ -203,17 +208,30 @@ private fun SlimWavySlider(
       else -> 8.dp
     },
   )
+  val thumbHeight by animateDpAsState(if (isInteracting) 32.dp else 20.dp)
   val colors = SliderDefaults.colors(
     inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
   )
+  val thumbColor = if (enabled) colors.thumbColor else colors.disabledThumbColor
   WavySlider(
     value = value,
     onValueChange = onValueChange,
     onValueChangeFinished = onValueChangeFinished,
     enabled = enabled,
     interactionSource = interactionSource,
-    // Nothing to see, but still something to hold
-    thumb = { Spacer(Modifier.size(1.dp, 44.dp)) },
+    thumb = {
+      // As much to hold as any slider, around the little there is to see
+      Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(SlimThumbWidth, 44.dp),
+      ) {
+        Box(
+          Modifier
+            .size(SlimThumbWidth, thumbHeight)
+            .background(thumbColor, CircleShape),
+        )
+      }
+    },
     track = { sliderState ->
       SliderDefaults.Track(
         sliderState = sliderState,
