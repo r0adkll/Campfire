@@ -16,6 +16,10 @@ Campfire is an unofficial Kotlin Multiplatform native client for [Audiobookshelf
 # Run tests with coverage
 ./gradlew test allTests koverXmlReport
 
+# Desktop playback engine tests are opt-in: they need the libvlc / FFmpeg native libraries, play
+# real audio, and stream from the server in ~/.gradle/gradle.properties. Skipped unless asked for.
+./gradlew :infra:audioplayer:engine-tests:test -Pcampfire.engineTests=true
+
 # Build platforms
 ./gradlew :app:android:assembleAlphaRelease     # Android APK
 ./gradlew :app:desktop:packageDistributionForCurrentOS  # Desktop
