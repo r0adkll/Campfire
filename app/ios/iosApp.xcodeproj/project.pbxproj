@@ -21,6 +21,7 @@
 		C4F1D6E02F00000100000016 /* NowPlayingWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F00000100000005 /* NowPlayingWidget.swift */; };
 		C4F1D6E02F00000100000017 /* NowPlayingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F00000100000006 /* NowPlayingViews.swift */; };
 		C4F1D6E02F00000100000018 /* CampfireWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F00000100000009 /* CampfireWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C4F1D6E02F00000100000019 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F0000010000000A /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,6 +76,7 @@
 		C4F1D6E02F00000100000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C4F1D6E02F00000100000008 /* CampfireWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CampfireWidgets.entitlements; sourceTree = "<group>"; };
 		C4F1D6E02F00000100000009 /* CampfireWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CampfireWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C4F1D6E02F0000010000000A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -157,6 +159,7 @@
 		C4F1D6E02F00000100000022 /* CampfireWidgets */ = {
 			isa = PBXGroup;
 			children = (
+				C4F1D6E02F0000010000000A /* Assets.xcassets */,
 				C4F1D6E02F00000100000008 /* CampfireWidgets.entitlements */,
 				C4F1D6E02F00000100000004 /* CampfireWidgetsBundle.swift */,
 				C4F1D6E02F00000100000007 /* Info.plist */,
@@ -260,6 +263,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C4F1D6E02F00000100000019 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

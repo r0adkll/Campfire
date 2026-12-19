@@ -109,21 +109,23 @@ private struct NothingPlaying: View {
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
-                Image(systemName: "flame.fill").font(.title2)
+                CampfireLogo(inColor: false).padding(12)
             }
         case .accessoryInline:
-            Label("Campfire", systemImage: "flame.fill")
+            Label { Text("Campfire") } icon: { Image("CampfireLogo").renderingMode(.template) }
         case .accessoryRectangular:
-            VStack(alignment: .leading) {
-                Label("Campfire", systemImage: "flame.fill").font(.headline)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    CampfireLogo(inColor: false).frame(width: 18, height: 18)
+                    Text("Campfire").font(.headline)
+                }
                 Text(subtitle).font(.caption).opacity(0.75)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         default:
             VStack(alignment: .leading, spacing: 2) {
-                Image(systemName: "flame.fill")
-                    .font(.title)
-                    .widgetAccentable()
+                CampfireLogo(inColor: true)
+                    .frame(width: 44, height: 44)
                 Spacer(minLength: 0)
                 Text(signedIn ? "Nothing playing" : "Open Campfire")
                     .font(.headline)
@@ -138,6 +140,26 @@ private struct NothingPlaying: View {
 
     private var subtitle: String {
         signedIn ? "Pick a book to listen to" : "to listen to your next tale"
+    }
+}
+
+/// The fire and logs at the heart of the app icon. In its own colours on the Home Screen; as a
+/// single-colour shape on the Lock Screen, which draws everything in one tone anyway.
+private struct CampfireLogo: View {
+    let inColor: Bool
+
+    var body: some View {
+        if inColor {
+            Image("CampfireLogo")
+                .resizable()
+                .widgetDesaturatedWhenTinted()
+                .aspectRatio(contentMode: .fit)
+        } else {
+            Image("CampfireLogo")
+                .renderingMode(.template)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+        }
     }
 }
 
@@ -357,6 +379,16 @@ private struct WidgetBackdrop: View {
 }
 
 private extension Image {
+    /// Keeps the logo's shading, in the user's tint, where the system tints the widget.
+    @ViewBuilder
+    func widgetDesaturatedWhenTinted() -> some View {
+        if #available(iOS 18.0, *) {
+            widgetAccentedRenderingMode(.accentedDesaturated)
+        } else {
+            self
+        }
+    }
+
     /// Keeps a cover in its own colours where the system tints the rest of the widget.
     @ViewBuilder
     func widgetFullColor() -> some View {
