@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Playback history in a book's menu and on its card, to look back on its listening or jump to a moment while it plays
 - [iOS] A new look for iOS: Liquid Glass tabs, buttons, mini-player and player controls, swiping back from the edge, AirPlay, layouts that fit the iPhone Duo, and a glass sidebar on iPad
 - [iOS] Download audiobooks and podcast episodes to listen offline. Downloads carry on while Campfire is in the background, pick up where they left off when interrupted, and can wait for Wi-Fi
+- [iOS] Home Screen, StandBy and Lock Screen widgets showing what's playing, with play, pause and skip buttons and progress that keeps time on its own
 - The build's commit next to the version in About and App updates, plus its date and message on Alpha builds; long-press to copy it for a bug report
 - A library switcher in the search bar on phones, foldables and tablets: tap it to pick a library, swipe up or down on it for the next or previous one, or long-press and slide onto one
 - An "All sources" option when searching for a book's cover, to search every source your server offers at once

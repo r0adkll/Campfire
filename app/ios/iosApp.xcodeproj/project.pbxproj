@@ -13,7 +13,25 @@
 		7555FF83242A565900829871 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7555FF82242A565900829871 /* ContentView.swift */; };
 		A7FF00F82D47D69E002E5282 /* config.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = A7FF00F72D47D69E002E5282 /* config.xcconfig */; };
 		B1C0FFEE2E00000100000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B1C0FFEE2E00000100000001 /* PrivacyInfo.xcprivacy */; };
+		C4F1D6E02F00000100000011 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F00000100000002 /* WidgetSnapshot.swift */; };
+		C4F1D6E02F00000100000012 /* PlaybackIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F00000100000003 /* PlaybackIntents.swift */; };
+		C4F1D6E02F00000100000013 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F00000100000002 /* WidgetSnapshot.swift */; };
+		C4F1D6E02F00000100000014 /* PlaybackIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F00000100000003 /* PlaybackIntents.swift */; };
+		C4F1D6E02F00000100000015 /* CampfireWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F00000100000004 /* CampfireWidgetsBundle.swift */; };
+		C4F1D6E02F00000100000016 /* NowPlayingWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F00000100000005 /* NowPlayingWidget.swift */; };
+		C4F1D6E02F00000100000017 /* NowPlayingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F00000100000006 /* NowPlayingViews.swift */; };
+		C4F1D6E02F00000100000018 /* CampfireWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F00000100000009 /* CampfireWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C4F1D6E02F00000100000036 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7555FF73242A565900829871 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C4F1D6E02F00000100000031;
+			remoteInfo = CampfireWidgets;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		7555FFB4242A642300829871 /* Embed Frameworks */ = {
@@ -24,6 +42,17 @@
 			files = (
 			);
 			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C4F1D6E02F00000100000035 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C4F1D6E02F00000100000018 /* CampfireWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -37,10 +66,26 @@
 		7555FF8C242A565B00829871 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A7FF00F72D47D69E002E5282 /* config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = config.xcconfig; sourceTree = "<group>"; };
 		B1C0FFEE2E00000100000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C4F1D6E02F00000100000001 /* iosApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = iosApp.entitlements; sourceTree = "<group>"; };
+		C4F1D6E02F00000100000002 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
+		C4F1D6E02F00000100000003 /* PlaybackIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackIntents.swift; sourceTree = "<group>"; };
+		C4F1D6E02F00000100000004 /* CampfireWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampfireWidgetsBundle.swift; sourceTree = "<group>"; };
+		C4F1D6E02F00000100000005 /* NowPlayingWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingWidget.swift; sourceTree = "<group>"; };
+		C4F1D6E02F00000100000006 /* NowPlayingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingViews.swift; sourceTree = "<group>"; };
+		C4F1D6E02F00000100000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C4F1D6E02F00000100000008 /* CampfireWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CampfireWidgets.entitlements; sourceTree = "<group>"; };
+		C4F1D6E02F00000100000009 /* CampfireWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CampfireWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		7555FF78242A565900829871 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C4F1D6E02F00000100000033 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -63,6 +108,8 @@
 			children = (
 				A7FF00F72D47D69E002E5282 /* config.xcconfig */,
 				7555FF7D242A565900829871 /* iosApp */,
+				C4F1D6E02F00000100000021 /* Shared */,
+				C4F1D6E02F00000100000022 /* CampfireWidgets */,
 				7555FF7C242A565900829871 /* Products */,
 				7555FFB0242A642200829871 /* Frameworks */,
 			);
@@ -72,6 +119,7 @@
 			isa = PBXGroup;
 			children = (
 				7555FF7B242A565900829871 /* iosApp.app */,
+				C4F1D6E02F00000100000009 /* CampfireWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -82,6 +130,7 @@
 				058557BA273AAA24004C7B11 /* Assets.xcassets */,
 				7555FF82242A565900829871 /* ContentView.swift */,
 				7555FF8C242A565B00829871 /* Info.plist */,
+				C4F1D6E02F00000100000001 /* iosApp.entitlements */,
 				2152FB032600AC8F00CF470E /* iOSApp.swift */,
 				B1C0FFEE2E00000100000001 /* PrivacyInfo.xcprivacy */,
 				058557D7273AAEEB004C7B11 /* Preview Content */,
@@ -96,6 +145,27 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		C4F1D6E02F00000100000021 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				C4F1D6E02F00000100000003 /* PlaybackIntents.swift */,
+				C4F1D6E02F00000100000002 /* WidgetSnapshot.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		C4F1D6E02F00000100000022 /* CampfireWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				C4F1D6E02F00000100000008 /* CampfireWidgets.entitlements */,
+				C4F1D6E02F00000100000004 /* CampfireWidgetsBundle.swift */,
+				C4F1D6E02F00000100000007 /* Info.plist */,
+				C4F1D6E02F00000100000006 /* NowPlayingViews.swift */,
+				C4F1D6E02F00000100000005 /* NowPlayingWidget.swift */,
+			);
+			path = CampfireWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -108,15 +178,34 @@
 				7555FF78242A565900829871 /* Frameworks */,
 				7555FF79242A565900829871 /* Resources */,
 				7555FFB4242A642300829871 /* Embed Frameworks */,
+				C4F1D6E02F00000100000035 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C4F1D6E02F00000100000037 /* PBXTargetDependency */,
 			);
 			name = iosApp;
 			productName = iosApp;
 			productReference = 7555FF7B242A565900829871 /* iosApp.app */;
 			productType = "com.apple.product-type.application";
+		};
+		C4F1D6E02F00000100000031 /* CampfireWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C4F1D6E02F00000100000043 /* Build configuration list for PBXNativeTarget "CampfireWidgets" */;
+			buildPhases = (
+				C4F1D6E02F00000100000032 /* Sources */,
+				C4F1D6E02F00000100000033 /* Frameworks */,
+				C4F1D6E02F00000100000034 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CampfireWidgets;
+			productName = CampfireWidgets;
+			productReference = C4F1D6E02F00000100000009 /* CampfireWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -130,6 +219,9 @@
 				TargetAttributes = {
 					7555FF7A242A565900829871 = {
 						CreatedOnToolsVersion = 11.3.1;
+					};
+					C4F1D6E02F00000100000031 = {
+						CreatedOnToolsVersion = 27.1;
 					};
 				};
 			};
@@ -147,6 +239,7 @@
 			projectRoot = "";
 			targets = (
 				7555FF7A242A565900829871 /* iosApp */,
+				C4F1D6E02F00000100000031 /* CampfireWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -160,6 +253,13 @@
 				058557BB273AAA24004C7B11 /* Assets.xcassets in Resources */,
 				A7FF00F82D47D69E002E5282 /* config.xcconfig in Resources */,
 				B1C0FFEE2E00000100000002 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C4F1D6E02F00000100000034 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -193,10 +293,32 @@
 			files = (
 				2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */,
 				7555FF83242A565900829871 /* ContentView.swift in Sources */,
+				C4F1D6E02F00000100000012 /* PlaybackIntents.swift in Sources */,
+				C4F1D6E02F00000100000011 /* WidgetSnapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C4F1D6E02F00000100000032 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C4F1D6E02F00000100000015 /* CampfireWidgetsBundle.swift in Sources */,
+				C4F1D6E02F00000100000017 /* NowPlayingViews.swift in Sources */,
+				C4F1D6E02F00000100000016 /* NowPlayingWidget.swift in Sources */,
+				C4F1D6E02F00000100000014 /* PlaybackIntents.swift in Sources */,
+				C4F1D6E02F00000100000013 /* WidgetSnapshot.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C4F1D6E02F00000100000037 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C4F1D6E02F00000100000031 /* CampfireWidgets */;
+			targetProxy = C4F1D6E02F00000100000036 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		7555FFA3242A565B00829871 /* Debug */ = {
@@ -323,6 +445,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
 				DEVELOPMENT_TEAM = 583G6MALTB;
@@ -358,6 +481,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
 				DEVELOPMENT_TEAM = 583G6MALTB;
@@ -387,6 +511,50 @@
 			};
 			name = Release;
 		};
+		C4F1D6E02F00000100000041 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A7FF00F72D47D69E002E5282 /* config.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CampfireWidgets/CampfireWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 583G6MALTB;
+				INFOPLIST_FILE = CampfireWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.r0adkll.campfire.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C4F1D6E02F00000100000042 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A7FF00F72D47D69E002E5282 /* config.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CampfireWidgets/CampfireWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 583G6MALTB;
+				INFOPLIST_FILE = CampfireWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.r0adkll.campfire.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -404,6 +572,15 @@
 			buildConfigurations = (
 				7555FFA6242A565B00829871 /* Debug */,
 				7555FFA7242A565B00829871 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C4F1D6E02F00000100000043 /* Build configuration list for PBXNativeTarget "CampfireWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C4F1D6E02F00000100000041 /* Debug */,
+				C4F1D6E02F00000100000042 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
