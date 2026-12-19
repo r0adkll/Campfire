@@ -11,6 +11,7 @@ import app.campfire.audioplayer.impl.chapters.ChapterTimeline
 import app.campfire.audioplayer.impl.engine.EngineState
 import app.campfire.audioplayer.impl.engine.PlaybackEngine
 import app.campfire.audioplayer.impl.engine.PlaybackEngineEvent
+import app.campfire.audioplayer.impl.engine.PlaybackEngineException
 import app.campfire.audioplayer.impl.mediaitem.MediaItem
 import app.campfire.audioplayer.impl.mediaitem.MediaItemBuilder
 import app.campfire.audioplayer.impl.sleep.SleepTimerManager
@@ -37,6 +38,7 @@ import app.campfire.crashreporting.CrashReporter
 import app.campfire.settings.api.EqualizerSettings
 import app.campfire.settings.api.PlaybackSettings
 import kotlin.concurrent.Volatile
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CloseableCoroutineDispatcher
@@ -457,17 +459,28 @@ class EngineAudioPlayer(
     }
 
     val userId = session?.userId
-    if (engine.supportsRequestHeaders) {
-      val headers = if (userId == null || !item.uri.startsWith("http", ignoreCase = true)) {
-        emptyMap()
+    val streamed = try {
+      if (engine.supportsRequestHeaders) {
+        val headers = if (userId == null || !item.uri.startsWith("http", ignoreCase = true)) {
+          emptyMap()
+        } else {
+          requestHeadersProvider.requestHeaders(userId, item.uri)
+        }
+        item to headers
       } else {
-        requestHeadersProvider.requestHeaders(userId, item.uri)
+        val token = userId?.let { accessTokenProvider.accessToken(it) }
+        item.copy(uri = item.uri.withAccessToken(token)) to emptyMap()
       }
-      engine.open(item, offset, playWhenReady, headers)
-    } else {
-      val token = userId?.let { accessTokenProvider.accessToken(it) }
-      engine.open(item.copy(uri = item.uri.withAccessToken(token)), offset, playWhenReady)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      // Credential storage can refuse a read (the iOS keychain while the device is locked). This
+      // runs in the engine event collector at a track change, where an escaped exception would
+      // take the app down; surface it as a playback error instead, which play retries.
+      fail(PlaybackEngineException("Unable to read the credentials for the next item", e))
+      return
     }
+    engine.open(streamed.first, offset, playWhenReady, streamed.second)
   }
 
   /**
