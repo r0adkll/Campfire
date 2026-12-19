@@ -179,5 +179,5 @@ private val SymbolNames: Map<String, String> = mapOf(
   CampfireIcons.Rounded.List.name to "list.bullet",
   CampfireIcons.Rounded.Description.name to "doc.text",
   CampfireIcons.Rounded.Cast.name to "airplay.audio",
-  CampfireIcons.Rounded.QueueMusic.name to "text.line.first.and.arrowtriangle.forward",
+  CampfireIcons.Rounded.QueueMusic.name to "list.triangle",
 )

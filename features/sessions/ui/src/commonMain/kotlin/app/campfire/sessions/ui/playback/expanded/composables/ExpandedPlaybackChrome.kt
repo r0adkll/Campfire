@@ -43,12 +43,14 @@ import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.common.compose.icons.CampfireIcons
 import app.campfire.common.compose.icons.PlatformIcon
 import app.campfire.common.compose.icons.rounded.Cast
+import app.campfire.common.compose.icons.rounded.DeleteSweep
 import app.campfire.common.compose.icons.rounded.KeyboardArrowDown
 import app.campfire.common.compose.icons.rounded.QueueMusic
 import app.campfire.common.compose.layout.isSupportingPaneEnabled
 import app.campfire.common.compose.widgets.IconButtonTooltip
 import app.campfire.common.compose.widgets.pagebar.LocalSystemPageBarState
 import app.campfire.common.compose.widgets.pagebar.PageAction
+import app.campfire.common.compose.widgets.pagebar.PageMenuItem
 import app.campfire.common.compose.widgets.pagebar.SystemPageActions
 import app.campfire.common.compose.widgets.pagebar.SystemPageBarState
 import app.campfire.common.compose.widgets.pagebar.SystemPageNavigation
@@ -57,6 +59,7 @@ import app.campfire.sessions.ui.playback.QueueUiEvent
 import app.campfire.sessions.ui.playback.QueueUiState
 import app.campfire.sessions.ui.player.HostedMiniPlayerAction
 import campfire.features.sessions.ui.generated.resources.Res
+import campfire.features.sessions.ui.generated.resources.action_clear_queue_short
 import campfire.features.sessions.ui.generated.resources.action_close
 import campfire.features.sessions.ui.generated.resources.action_queue
 import com.slack.circuit.overlay.OverlayHost
@@ -216,18 +219,30 @@ internal fun PlayerSheetTopBar(
       onDispose { pageBar.isPlayerCovered = false }
     }
   }
-  // With its buttons beside the player and no queue to show, there's nothing left in the bar
-  val isEmpty = pageBar != null && pageBar.placement != SystemPageBarState.Placement.Top && !hasQueue
+  // With its buttons beside the player the queue's go there with them, and there's nothing left in
+  // the bar to take room from the cover
+  val isBeside = pageBar != null && pageBar.placement != SystemPageBarState.Placement.Top
+  val onClearQueue = { queueState.eventSink(QueueUiEvent.ClearQueue) }
 
   ExpandedPlaybackTopBar(
-    hasQueue = hasQueue,
+    hasQueue = hasQueue && !isBeside,
     showQueue = showQueue,
     onShowQueueChange = onShowQueueChange,
-    onClearQueue = { queueState.eventSink(QueueUiEvent.ClearQueue) },
+    onClearQueue = onClearQueue,
     navigationIcon = { PlayerCloseButton(onClick = onClose, pageBar = pageBar) },
     trailingActions = {
       HostedMiniPlayerAction(onOpened = onClose)
-      if (pageBar != null) PlayerRouteAction(pageBar) else CastButton()
+      when {
+        pageBar == null -> CastButton()
+        isBeside -> PlayerSideActions(
+          pageBar = pageBar,
+          hasQueue = hasQueue,
+          showQueue = showQueue,
+          onShowQueueChange = onShowQueueChange,
+          onClearQueue = onClearQueue,
+        )
+        else -> PlayerRouteAction(pageBar)
+      }
     },
     containerColor = containerColor,
     windowInsets = if (windowSizeClass.isSupportingPaneEnabled && !LocalPlayerFillsWindow.current) {
@@ -237,7 +252,7 @@ internal fun PlayerSheetTopBar(
     },
     queueButtonSize = ButtonDefaults.ExtraSmallContainerHeight,
     expandedHeight = when {
-      isEmpty -> 0.dp
+      isBeside -> 0.dp
       pageBar != null -> pageBar.topHeight
       else -> TopAppBarDefaults.TopAppBarExpandedHeight
     },
@@ -251,13 +266,75 @@ internal fun PlayerRouteAction(
   pageBar: SystemPageBarState,
   modifier: Modifier = Modifier,
 ) {
-  val routePicker = LocalAudioRoutePicker.current ?: return
+  val actions = listOfNotNull(routeAction())
+  if (actions.isEmpty()) return
   SystemPageActions(
     pageBar = pageBar,
-    actions = listOf(PageAction(CampfireIcons.Rounded.Cast, routePicker.label, onClick = routePicker::show)),
+    actions = actions,
     modifier = modifier,
     layer = SystemPageBarState.Layer.Player,
   )
+}
+
+/**
+ * Everything the player has for a platform bar that runs down its side: AirPlay, then the queue
+ * toggle once there is a queue, and the way to clear it while it shows. Clearing asks first, from a
+ * menu. They share the bar as one page's buttons, since it only shows one set.
+ */
+@Composable
+internal fun PlayerSideActions(
+  pageBar: SystemPageBarState,
+  hasQueue: Boolean,
+  showQueue: Boolean,
+  onShowQueueChange: (Boolean) -> Unit,
+  onClearQueue: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val isQueueShown = hasQueue && showQueue
+  val queueLabel = stringResource(Res.string.action_queue)
+  val clearLabel = stringResource(Res.string.action_clear_queue_short)
+  val actions = buildList {
+    routeAction()?.let(::add)
+    if (hasQueue) {
+      add(
+        PageAction(
+          icon = CampfireIcons.Rounded.QueueMusic,
+          label = queueLabel,
+          isSelected = isQueueShown,
+          onClick = { onShowQueueChange(!isQueueShown) },
+        ),
+      )
+    }
+    if (isQueueShown) {
+      add(
+        PageAction(
+          icon = CampfireIcons.Rounded.DeleteSweep,
+          label = clearLabel,
+          menu = listOf(
+            PageMenuItem(
+              label = clearLabel,
+              icon = CampfireIcons.Rounded.DeleteSweep,
+              isDestructive = true,
+              onClick = onClearQueue,
+            ),
+          ),
+        ),
+      )
+    }
+  }
+  if (actions.isEmpty()) return
+  SystemPageActions(
+    pageBar = pageBar,
+    actions = actions,
+    modifier = modifier,
+    layer = SystemPageBarState.Layer.Player,
+  )
+}
+
+@Composable
+private fun routeAction(): PageAction? {
+  val routePicker = LocalAudioRoutePicker.current ?: return null
+  return PageAction(CampfireIcons.Rounded.Cast, routePicker.label, onClick = routePicker::show)
 }
 
 /** The chevron that collapses the expanded player back into the floating bar. */

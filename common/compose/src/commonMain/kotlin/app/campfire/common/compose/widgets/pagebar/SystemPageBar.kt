@@ -29,13 +29,14 @@ import com.slack.circuit.foundation.RecordLifecycle
 
 /**
  * A button of the page, for the platform's own bar, which draws its own symbol for [icon]. One with a
- * [menu] opens that instead of calling [onClick].
+ * [menu] opens that instead of calling [onClick]. A toggle shows as on while [isSelected].
  */
 class PageAction(
   val icon: ImageVector,
   val label: String,
   val isEnabled: Boolean = true,
   val menu: List<PageMenuItem> = emptyList(),
+  val isSelected: Boolean = false,
   val onClick: () -> Unit = {},
 )
 

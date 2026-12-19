@@ -21,6 +21,7 @@ data class SystemPageButton(
   val symbol: String,
   val label: String,
   val isEnabled: Boolean,
+  val isSelected: Boolean,
   val menu: List<SystemPageMenuItem>,
 )
 
@@ -92,6 +93,7 @@ private fun PageAction.toButton() = SystemPageButton(
   symbol = checkNotNull(icon.sfSymbol) { "No symbol for ${icon.name}" },
   label = label,
   isEnabled = isEnabled,
+  isSelected = isSelected,
   menu = menu.map(PageMenuItem::toSystemItem),
 )
 
