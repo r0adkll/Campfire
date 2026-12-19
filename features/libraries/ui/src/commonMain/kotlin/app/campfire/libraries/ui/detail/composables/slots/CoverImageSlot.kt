@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.campfire.common.compose.widgets.CoverImage
 import app.campfire.common.compose.widgets.LibraryItemSharedTransitionKey
+import app.campfire.common.compose.widgets.coverAspectRatio
+import app.campfire.core.model.LibraryId
 import app.campfire.libraries.ui.detail.LibraryItemUiEvent
 import campfire.features.libraries.ui.generated.resources.Res
 import campfire.features.libraries.ui.generated.resources.placeholder_book
@@ -23,6 +25,8 @@ class CoverImageSlot(
   private val imageUrl: String?,
   private val contentDescription: String?,
   private val sharedTransitionKey: String,
+  /** The item's library, whose settings shape the cover */
+  private val libraryId: LibraryId? = null,
 ) : ContentSlot {
 
   override val id: String = "cover_image"
@@ -32,11 +36,13 @@ class CoverImageSlot(
     BoxWithConstraints(
       modifier = modifier.fillMaxWidth(),
     ) {
+      // As tall as a square cover would be, a taller one narrowing to its library's shape
       val size = minWidth * 0.75f
       CoverImage(
         imageUrl = imageUrl,
         contentDescription = contentDescription,
         size = size,
+        aspectRatio = coverAspectRatio(libraryId),
         placeholder = painterResource(Res.drawable.placeholder_book),
         modifier = Modifier
           .fillMaxWidth()

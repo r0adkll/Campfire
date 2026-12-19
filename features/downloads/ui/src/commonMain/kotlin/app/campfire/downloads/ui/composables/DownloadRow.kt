@@ -199,6 +199,8 @@ private fun DownloadedRow(
     subtitleOverride = episode?.let { entry.subtitle() },
     // The format sits with the other facts for every kind, so an ebook's isn't also on its cover
     showEbookFormat = false,
+    // Downloads mix libraries, so every cover is square and the rows line up with the downloading ones
+    thumbnailAspectRatio = 1f,
     meta = buildList {
       entry.formatLabel?.let { add(LibraryItemMeta.Format(it)) }
       add(LibraryItemMeta.Size(entry.sizeInBytes))

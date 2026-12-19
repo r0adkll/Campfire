@@ -189,13 +189,15 @@ private fun BookHeader(
     verticalAlignment = Alignment.CenterVertically,
     modifier = modifier.testTag("editor_book"),
   ) {
+    val aspectRatio = LocalEditorCoverAspectRatio.current
     CoverImage(
       imageUrl = item.media.takeIf { it.coverPath != null }?.coverImageUrl,
       contentDescription = null,
       size = HeaderCoverSize,
+      aspectRatio = aspectRatio,
       placeholder = placeholderBookPainter(),
       shape = coverImageShape(HeaderCoverSize),
-      modifier = Modifier.size(HeaderCoverSize),
+      modifier = Modifier.size(width = HeaderCoverSize * aspectRatio, height = HeaderCoverSize),
     )
     Column(modifier = Modifier.weight(1f)) {
       Text(
