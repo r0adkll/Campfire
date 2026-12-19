@@ -286,7 +286,9 @@ class Fixture:
             now_ms = int(self.now.timestamp() * 1000)
             payload = []
             for seed in self.spec.sessions:
-                item = self.find_book(seed.title)
+                item = self.find_seed_book(seed.title)
+                if item is None:
+                    continue
                 seconds = seed.minutes * 60
                 ended = now_ms - seed.days_ago * 86_400_000 - 3_600_000
                 metadata = item.get("media", {}).get("metadata", {})
@@ -304,8 +306,9 @@ class Fixture:
                     "startedAt": ended - seconds * 1000,
                     "updatedAt": ended,
                 })
-            self.client.sync_local_sessions(payload)
-            log(f"Seeded {len(payload)} listening sessions ({sum(s.minutes for s in self.spec.sessions)} min)")
+            if payload:
+                self.client.sync_local_sessions(payload)
+            log(f"Seeded {len(payload)} listening sessions ({sum(s['timeListening'] for s in payload) // 60} min)")
 
         if self.spec.match_authors:
             for name, lib_id in self.library_ids.items():
@@ -317,7 +320,10 @@ class Fixture:
                 log(f"Matched author images in '{name}': {matched}/{len(authors)} (via Audible {self.spec.author_region})")
 
         for playlist in self.spec.playlists:
-            items = [self.find_book(t) for t in playlist.titles]
+            items = [i for i in (self.find_seed_book(t) for t in playlist.titles) if i is not None]
+            if not items:
+                log(f"Skipped playlist '{playlist.name}': none of its titles are in this library")
+                continue
             library_ids = {i["libraryId"] for i in items}
             if len(library_ids) != 1:
                 raise HarnessError(f"Playlist '{playlist.name}' spans libraries {library_ids}; ABS playlists are per-library")
@@ -325,7 +331,9 @@ class Fixture:
             log(f"Created playlist '{playlist.name}' ({len(items)} items)")
 
         for seed in self.spec.progress:
-            item = self.find_book(seed.title)
+            item = self.find_seed_book(seed.title)
+            if item is None:
+                continue
             duration = float(item.get("media", {}).get("duration") or 0)
             if duration <= 0:
                 raise HarnessError(f"'{seed.title}' has no duration; cannot seed progress")
@@ -349,6 +357,17 @@ class Fixture:
         for name, lib_id in self.library_ids.items():
             if lib_id in ids:
                 log(f"Scanned '{name}': {self.client.item_count(lib_id)} items")
+
+    def find_seed_book(self, title: str) -> dict | None:
+        """[[fixture]] seeds name titles in the spec's Sample Library. Under CAMPFIRE_SAMPLE_LIBRARY
+        they may be missing, so a missing one is skipped (None) rather than failing the run."""
+        try:
+            return self.find_book(title)
+        except HarnessError:
+            if not self.spec.library_overridden:
+                raise
+            log(f"Skipped seed '{title}': not in the CAMPFIRE_SAMPLE_LIBRARY library")
+            return None
 
     def find_book(self, title: str) -> dict:
         errors = []

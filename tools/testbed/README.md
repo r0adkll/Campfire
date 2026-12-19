@@ -5,7 +5,7 @@ agents (see `.claude/agents/campfire-device-tester.md`) and handy by hand. Nothi
 real server or a personal AVD.
 
 - **Server**: the local Audiobookshelf checkout on port `13379`, with a fresh data dir under
-  `.work/server/`, seeded from the Sample Library (`~/Libation/StoreSampleLibrary`): an Audiobooks
+  `.work/server/`, seeded from the Sample Library (`~/Libation/StoreSampleLibrary`, or `$CAMPFIRE_SAMPLE_LIBRARY`): an Audiobooks
   and a Podcasts library, a little listening progress, one playlist. Sign-in is `demo` / `campfire`.
 - **Emulator**: the `campfire-testbed` AVD (phone, android-36 google_apis, headless by default).
 - **App**: `fossDebug`, signed in through the debug-only `setup` intent.
