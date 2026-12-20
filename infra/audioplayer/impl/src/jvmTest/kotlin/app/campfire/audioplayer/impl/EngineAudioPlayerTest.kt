@@ -25,6 +25,7 @@ import app.campfire.settings.test.FakeEqualizerSettings
 import app.campfire.settings.test.FakePlaybackSettings
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -78,6 +79,7 @@ class EngineAudioPlayerTest {
     engineFactory = factory,
     accessTokenProvider = { accessToken },
     requestHeadersProvider = { _, _ ->
+      credentialsFailure?.let { throw it }
       buildMap {
         putAll(extraHeaders)
         accessToken?.let { put("Authorization", "Bearer $it") }
@@ -94,6 +96,8 @@ class EngineAudioPlayerTest {
   private var accessToken: String? = null
 
   private var extraHeaders: Map<String, String> = emptyMap()
+
+  private var credentialsFailure: Exception? = null
 
   private suspend fun EngineAudioPlayer.prepareBook(
     currentTime: Duration = Duration.ZERO,
@@ -608,6 +612,33 @@ class EngineAudioPlayerTest {
         "Authorization" to "Bearer abc123",
       ),
     )
+  }
+
+  @Test
+  fun `credentials that can't be read at a track change pause with an error, and play retries`() = runTest {
+    accessToken = "abc123"
+    engine.supportsRequestHeaders = true
+    val tracks = listOf(
+      track(1, 0f, 1800f).copy(contentUrl = "https://abs.example.com/api/items/i/file/1"),
+      track(2, 1800f, 1800f).copy(contentUrl = "https://abs.example.com/api/items/i/file/2"),
+    )
+    val player = player()
+    player.prepare(session(tracks = tracks), playImmediately = true) { }
+    playing()
+
+    credentialsFailure = IllegalStateException("Keychain error -25308")
+    ended()
+
+    assertThat(engine.opens).hasSize(1)
+    assertThat(player.error.value?.cause).isEqualTo(credentialsFailure)
+    assertThat(player.state.value).isEqualTo(State.Paused)
+
+    credentialsFailure = null
+    player.playPause()
+
+    assertThat(player.error.value).isNull()
+    assertThat(engine.opens.last().item.uri).isEqualTo("https://abs.example.com/api/items/i/file/2")
+    assertThat(engine.opens.last().playWhenReady).isTrue()
   }
 
   @Test

@@ -4,8 +4,6 @@
 package app.campfire.account.settings
 
 import app.campfire.core.di.AppScope
-import com.russhwolf.settings.ExperimentalSettingsImplementation
-import com.russhwolf.settings.KeychainSettings
 import com.russhwolf.settings.Settings
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -16,15 +14,13 @@ import dev.zacsweers.metro.SingleIn
  */
 actual interface PlatformTokenSettingsComponent {
 
-  @OptIn(ExperimentalSettingsImplementation::class)
   @SingleIn(AppScope::class)
   @Provides
   @TokenSettings
-  fun provideTokenSettings(): Settings = KeychainSettings("app.campfire.app.tokens")
+  fun provideTokenSettings(): Settings = BackgroundKeychainSettings("app.campfire.app.tokens")
 
-  @OptIn(ExperimentalSettingsImplementation::class)
   @SingleIn(AppScope::class)
   @Provides
   @ExtraHeaderSettings
-  fun provideExtraHeadersSettings(): Settings = KeychainSettings("app.campfire.app.extraHeaders")
+  fun provideExtraHeadersSettings(): Settings = BackgroundKeychainSettings("app.campfire.app.extraHeaders")
 }

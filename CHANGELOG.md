@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The player showing stale playback state after playback stopped
 - [iOS] Servers using plain HTTP with a host name failing to connect
 - [iOS] Opening the app stopping audio playing in other apps
+- [iOS] Crash when a book reached its next audio file while the phone was locked
 - A podcast's playback history in the player showing, jumping to, and clearing every episode's events instead of the playing episode's
 - [Android] Playback history missing pauses made outside the app, such as from the notification, headphones, car or a Cast device
 - [Android] Tapping the player widget on Alpha builds sometimes opening the store version of Campfire, or nothing at all
