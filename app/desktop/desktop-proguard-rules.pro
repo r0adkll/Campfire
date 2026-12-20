@@ -38,6 +38,10 @@
 # --- Kotlin -------------------------------------------------------------------------------------
 
 -keep class kotlin.Metadata { *; }
+# ProGuard 7.10 (proguard-core 9.4) can't read Kotlin 2.5 metadata and fails on the stdlib with
+# "unknown enum value for KmEffectType". Nothing is renamed, so the metadata stays accurate enough
+# left as it is; drop this once a ProGuard release reads Kotlin 2.5.
+-dontprocesskotlinmetadata
 -keepclassmembers class **$WhenMappings { <fields>; }
 -keep class kotlin.coroutines.Continuation
 -dontwarn kotlin.**
