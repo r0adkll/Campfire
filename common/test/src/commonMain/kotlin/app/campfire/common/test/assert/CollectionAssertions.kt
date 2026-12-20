@@ -12,12 +12,12 @@ inline fun <reified I> Assert<Collection<*>>.firstInstanceOf() = transform { act
     ?: expected("to contain ${I::class.simpleName}")
 }
 
-inline fun <reified I> Assert<Collection<*>>.containsInstance() = given { actual ->
+inline fun <reified I> Assert<Collection<*>>.containsInstance(): Unit = given { actual ->
   if (actual.filterIsInstance<I>().isNotEmpty()) return
   expected("to contain ${I::class.simpleName}")
 }
 
-inline fun <reified I> Assert<Collection<*>>.doesNotContainInstance() = given { actual ->
+inline fun <reified I> Assert<Collection<*>>.doesNotContainInstance(): Unit = given { actual ->
   if (actual.filterIsInstance<I>().isEmpty()) return
   expected("to NOT contain ${I::class.simpleName}, but contains ${show(actual.filterIsInstance<I>())}")
 }
