@@ -317,7 +317,7 @@ class Fixture:
                 log(f"Matched author images in '{name}': {matched}/{len(authors)} (via Audible {self.spec.author_region})")
 
         for playlist in self.spec.playlists:
-            items = [item for _, item in self.found_seeds(playlist.titles, title=lambda t: t)]
+            items = [item for t in playlist.titles if (item := self._find_seed_book(t)) is not None]
             if not items:
                 log(f"Skipped playlist '{playlist.name}': none of its titles are in this library")
                 continue
@@ -352,19 +352,22 @@ class Fixture:
             if lib_id in ids:
                 log(f"Scanned '{name}': {self.client.item_count(lib_id)} items")
 
-    def found_seeds(self, seeds, title=lambda seed: seed.title):
-        """Yields (seed, item) for each [[fixture]] seed whose title is in the library. The titles
-        come from the spec's Sample Library: a missing one fails the run, unless SAMPLE_LIBRARY_ENV
-        points elsewhere, where it is skipped with a log line."""
+    def found_seeds(self, seeds):
+        """Yields (seed, item) for each [[fixture]] seed whose title is in the library."""
         for seed in seeds:
-            try:
-                item = self.find_book(title(seed))
-            except HarnessError:
-                if not self.spec.library_overridden:
-                    raise
-                log(f"Skipped seed '{title(seed)}': not in the {SAMPLE_LIBRARY_ENV} library")
-                continue
-            yield seed, item
+            if (item := self._find_seed_book(seed.title)) is not None:
+                yield seed, item
+
+    def _find_seed_book(self, title: str) -> dict | None:
+        """[[fixture]] seed titles come from the spec's Sample Library: a missing one fails the run,
+        unless SAMPLE_LIBRARY_ENV points elsewhere, where it is skipped (None) with a log line."""
+        try:
+            return self.find_book(title)
+        except HarnessError:
+            if not self.spec.library_overridden:
+                raise
+            log(f"Skipped seed '{title}': not in the {SAMPLE_LIBRARY_ENV} library")
+            return None
 
     def find_book(self, title: str) -> dict:
         errors = []
