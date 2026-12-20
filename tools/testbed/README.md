@@ -7,6 +7,8 @@ real server or a personal AVD.
 - **Server**: the local Audiobookshelf checkout on port `13379`, with a fresh data dir under
   `.work/server/`, seeded from the Sample Library (`~/Libation/StoreSampleLibrary`): an Audiobooks
   and a Podcasts library, a little listening progress, one playlist. Sign-in is `demo` / `campfire`.
+  To use another library, set `CAMPFIRE_SAMPLE_LIBRARY` to a folder with the same `Audiobooks/`
+  and `Podcasts/` layout; progress, session and playlist seeds whose titles it lacks are skipped.
 - **Emulator**: the `campfire-testbed` AVD (phone, android-36 google_apis, headless by default).
 - **App**: `fossDebug`, signed in through the debug-only `setup` intent.
 - **iOS**: `up --no-device` gives the iOS Simulator the same server; `.claude/skills/ios-simulator`

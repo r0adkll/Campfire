@@ -11,6 +11,9 @@ from .proc import HarnessError
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
+# Overrides [sample_library].path, for machines whose Sample Library lives elsewhere.
+SAMPLE_LIBRARY_ENV = "CAMPFIRE_SAMPLE_LIBRARY"
+
 
 def expand_path(value: str) -> Path:
     return Path(os.path.expanduser(value)).resolve()
@@ -74,6 +77,9 @@ class FixtureSpec:
     sessions: list[SessionSeed] = field(default_factory=list)
     playlists: list[PlaylistSeed] = field(default_factory=list)
     match_authors: bool = False
+    # Set when SAMPLE_LIBRARY_ENV replaced [sample_library].path: the spec's seed titles may
+    # not exist in that library, so seeding skips them instead of failing.
+    library_overridden: bool = False
     author_region: str = "us"
 
 
@@ -117,10 +123,12 @@ def load_server(raw: dict) -> ServerConfig:
 
 def load_fixture(raw: dict) -> FixtureSpec:
     sl = _require(raw, "sample_library")
-    sample_path = expand_path(sl["path"])
+    override = os.environ.get(SAMPLE_LIBRARY_ENV, "").strip()
+    sample_path = expand_path(override or sl["path"])
     fx = raw.get("fixture", {})
     return FixtureSpec(
         sample_library_path=sample_path,
+        library_overridden=bool(override),
         regenerate_cmd=sl.get("regenerate"),
         libraries=[
             LibraryDef(name=l["name"], folder=sample_path / l["folder"], media_type=l["media_type"])
