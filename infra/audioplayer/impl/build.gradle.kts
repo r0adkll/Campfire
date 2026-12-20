@@ -64,6 +64,11 @@ kotlin {
         implementation(projects.infra.offline.api)
         implementation(projects.features.sessions.api)
         implementation(projects.features.user.api)
+        implementation(projects.features.home.api)
+        implementation(projects.features.series.api)
+        implementation(projects.features.playlists.api)
+        implementation(projects.features.collections.api)
+        implementation(projects.features.author.api)
       }
     }
 
@@ -86,13 +91,6 @@ kotlin {
 
         implementation(projects.infra.covers.api)
 
-        // These are used in the AudiPlayerService to facilitate
-        // Android Auto support via the MediaLibraryService
-        implementation(projects.features.home.api)
-        implementation(projects.features.series.api)
-        implementation(projects.features.playlists.api)
-        implementation(projects.features.collections.api)
-        implementation(projects.features.author.api)
         implementation(projects.features.search.api)
 
         implementation(libs.media3.exoplayer.hls)
