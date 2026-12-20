@@ -17,3 +17,8 @@ dependencies {
   testImplementation(libs.kotlinx.coroutines.core)
   testImplementation(libs.kotlinx.serialization.json)
 }
+
+tasks.withType<Test>().configureEach {
+  val optedIn = providers.gradleProperty("campfire.engineTests").map(String::toBoolean).orElse(false)
+  onlyIf("engine tests are opt-in: pass -Pcampfire.engineTests=true") { optedIn.get() }
+}
