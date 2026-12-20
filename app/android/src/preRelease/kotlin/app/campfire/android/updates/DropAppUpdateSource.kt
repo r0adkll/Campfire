@@ -123,6 +123,7 @@ class DropAppUpdateSource(
 private fun UpdateCheckResult.throwIfUnanswered() = when (this) {
   is UpdateCheckResult.Failed -> throw AppUpdateCheckException(message, cause)
   UpdateCheckResult.SignInRequired -> throw AppUpdateCheckException("Drop requires a sign-in")
+  UpdateCheckResult.NoAccess -> throw AppUpdateCheckException("Drop account can't access this product")
   UpdateCheckResult.UpToDate,
   UpdateCheckResult.UnknownProduct,
   UpdateCheckResult.AlreadyInstalled,
