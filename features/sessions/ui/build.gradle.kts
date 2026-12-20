@@ -20,7 +20,7 @@ kotlin {
 
         implementation(libs.circuitx.overlays)
         implementation(libs.compose.rich.text)
-        implementation(libs.wavy.slider)
+        implementation(projects.thirdparty.wavySlider)
         implementation(libs.reorderable)
       }
     }
