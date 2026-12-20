@@ -33,5 +33,13 @@ kotlin {
 }
 
 aboutLibraries {
-  export.prettyPrint = true
+  // Vendored modules under thirdparty/ aren't Maven dependencies, so their entries live here
+  collect.configPath = layout.settingsDirectory.dir("config/aboutlibraries")
+  // iOS loads a checked-in copy: refresh it with :app:ios:exportLibraryDefinitions. The plugin can't
+  // export the iOS classpaths on their own, so no variant is set: every classpath is merged, which
+  // also credits some JVM-only libraries but never leaves out one iOS ships
+  export {
+    outputFile = file("src/commonMain/composeResources/files/aboutlibraries.json")
+    prettyPrint = true
+  }
 }

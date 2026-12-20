@@ -199,5 +199,12 @@ compose.desktop {
 }
 
 aboutLibraries {
-  export.prettyPrint = true
+  // Vendored modules under thirdparty/ aren't Maven dependencies, so their entries live here
+  collect.configPath = layout.settingsDirectory.dir("config/aboutlibraries")
+  // Desktop loads a checked-in copy: refresh it with :app:desktop:exportLibraryDefinitions
+  export {
+    outputFile = file("src/main/resources/aboutlibraries.json")
+    variant = "runtimeClasspath"
+    prettyPrint = true
+  }
 }

@@ -1,0 +1,18 @@
+{
+  "uniqueId": "com.piasy:kmp-socketio",
+  "artifactVersion": "1.4.4",
+  "name": "kmp-socketio",
+  "description": "Kotlin Multiplatform Socket.IO client. Vendored into Campfire and patched to keep decode errors from crashing the app.",
+  "website": "https://github.com/HackWebRTC/kmp-socketio",
+  "developers": [
+    {
+      "name": "HackWebRTC"
+    }
+  ],
+  "scm": {
+    "url": "https://github.com/HackWebRTC/kmp-socketio"
+  },
+  "licenses": [
+    "MIT-kmp-socketio"
+  ]
+}
