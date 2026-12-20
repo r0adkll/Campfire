@@ -26,3 +26,12 @@ masquerading its klib identity for the Kotlin/Native compiler.
 
 Everything else is identical to upstream — keep it that way so re-syncs are trivial diffs.
 Remove this module (and `:thirdparty:socketio-kotlin`) once upstream releases fix the crashes.
+
+## License attribution
+
+Not being a Maven dependency, this module is credited on the licenses screen through
+`config/aboutlibraries/libraries/kmp-socketio.json` and its copyright notice through
+`config/aboutlibraries/licenses/mit-kmp-socketio.json`. After a re-sync, bump the version there
+(it must match this README) and regenerate the desktop and iOS definitions with
+`./gradlew :app:desktop:exportLibraryDefinitions :app:ios:exportLibraryDefinitions`. Delete those
+files along with this module. `VendoredLicenseAttributionTest` in `:ui:attribution` checks all of it.

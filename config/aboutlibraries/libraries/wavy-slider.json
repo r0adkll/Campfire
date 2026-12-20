@@ -1,0 +1,18 @@
+{
+  "uniqueId": "ir.mahozad.multiplatform:wavy-slider",
+  "artifactVersion": "2.2.0",
+  "name": "wavy-slider",
+  "description": "Animated wavy Material Slider. Vendored into Campfire and patched for Material3 1.13.",
+  "website": "https://github.com/mahozad/wavy-slider",
+  "developers": [
+    {
+      "name": "Mahdi Hosseinzadeh"
+    }
+  ],
+  "scm": {
+    "url": "https://github.com/mahozad/wavy-slider"
+  },
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "uniqueId": "org.hildan.socketio:socketio-kotlin",
+  "artifactVersion": "2.8.0",
+  "name": "socketio-kotlin",
+  "description": "Socket.IO protocol implementation for Kotlin. Vendored into Campfire and patched to decode large packets.",
+  "website": "https://github.com/joffrey-bion/socketio-kotlin",
+  "developers": [
+    {
+      "name": "Joffrey Bion"
+    }
+  ],
+  "scm": {
+    "url": "https://github.com/joffrey-bion/socketio-kotlin"
+  },
+  "licenses": [
+    "MIT-socketio-kotlin"
+  ]
+}

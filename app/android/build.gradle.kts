@@ -215,6 +215,8 @@ baselineProfile {
 }
 
 aboutLibraries {
+  // Vendored modules under thirdparty/ aren't Maven dependencies, so their entries live here
+  collect.configPath = layout.settingsDirectory.dir("config/aboutlibraries")
   export.prettyPrint = true
 }
 
