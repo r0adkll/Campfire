@@ -17,11 +17,11 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedToggleButton
+import androidx.compose.material3.OutlinedToggleButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -118,7 +118,7 @@ internal fun PreviewSceneTabs(
           PreviewScene.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
           else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
         },
-        colors = ToggleButtonDefaults.outlinedToggleButtonColors(
+        colors = OutlinedToggleButtonDefaults.colors(
           checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
           checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),

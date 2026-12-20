@@ -47,7 +47,7 @@ class CampfireNavigationBarState internal constructor(
   @get:FrequentlyChangingValue
   val scrollOffset by derivedStateOf {
     if (!shouldHide && !isTransitioning) {
-      scrollBehavior?.scrollOffset ?: _scrollOffset
+      scrollBehavior?.scrollState?.scrollOffset ?: _scrollOffset
     } else {
       _scrollOffset
     }
@@ -78,7 +78,7 @@ class CampfireNavigationBarState internal constructor(
         }
       } else if (!shouldHide) {
         AnimationState(_scrollOffset, initialVelocity = 0f).animateTo(
-          targetValue = scrollBehavior?.scrollOffset ?: 0f,
+          targetValue = scrollBehavior?.scrollState?.scrollOffset ?: 0f,
           animationSpec = spring(
             stiffness = Spring.StiffnessMediumLow,
           ),
@@ -107,7 +107,7 @@ class CampfireNavigationBarState internal constructor(
     }
 
     return scrollBehavior?.let { behavior ->
-      val scrollOffset = (-behavior.scrollOffset)
+      val scrollOffset = (-behavior.scrollState.scrollOffset)
         .coerceIn(0f, scrollOffsetLimit)
 
       val remainingHeight = scrollOffsetLimit - scrollOffset
@@ -120,19 +120,19 @@ class CampfireNavigationBarState internal constructor(
     scrollBehavior = behavior
     if (
       isTransitioning &&
-      behavior.scrollOffset < 0f &&
+      behavior.scrollState.scrollOffset < 0f &&
       transitionJob?.isActive == true
     ) {
       transitionJob?.cancel()
       isTransitioning = false
     } else if (
-      behavior.scrollOffset != _scrollOffset &&
+      behavior.scrollState.scrollOffset != _scrollOffset &&
       !hadPreviousBehavior &&
       !shouldHide
     ) {
       transitionJob = launch {
         AnimationState(_scrollOffset, initialVelocity = 0f).animateTo(
-          targetValue = behavior.scrollOffset,
+          targetValue = behavior.scrollState.scrollOffset,
           animationSpec = spring(
             stiffness = Spring.StiffnessMediumLow,
           ),
@@ -142,7 +142,7 @@ class CampfireNavigationBarState internal constructor(
         }
       }
     } else if (hadPreviousBehavior) {
-      _scrollOffset = behavior.scrollOffset
+      _scrollOffset = behavior.scrollState.scrollOffset
     }
   }
 

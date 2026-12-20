@@ -25,10 +25,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedToggleButton
+import androidx.compose.material3.OutlinedToggleButtonDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -231,7 +231,7 @@ internal fun ThemeModeButtons(
           ThemeMode.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
           else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
         },
-        colors = ToggleButtonDefaults.outlinedToggleButtonColors(
+        colors = OutlinedToggleButtonDefaults.colors(
           checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
           checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.OutlinedToggleButton
+import androidx.compose.material3.OutlinedToggleButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
@@ -33,7 +34,7 @@ internal fun QueueButton(
     checked = checked,
     onCheckedChange = onCheckedChange,
     shapes = ToggleButtonDefaults.shapesFor(buttonSize),
-    colors = ToggleButtonDefaults.outlinedToggleButtonColors(
+    colors = OutlinedToggleButtonDefaults.colors(
 //      checkedContainerColor = MaterialTheme.colorScheme.secondary,
 //      checkedContentColor = MaterialTheme.colorScheme.onSecondary,
     ),
