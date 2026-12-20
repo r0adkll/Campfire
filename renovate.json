@@ -14,12 +14,20 @@
   ],
   "packageRules": [
     {
-      "groupName": "Kotlin, KSP and Compose Compiler",
+      "description": "Kotlin's Gradle plugins, compiler plugins and libraries ship as one release. The Kotlin monorepo preset only claims the library coordinates, so without this the catalog's plugin IDs open a second PR for the same version",
+      "groupName": "Kotlin",
       "groupSlug": "kotlin",
       "matchPackageNames": [
-        "com.google.devtools.ksp",
-        "androidx.compose.compiler",
-        "org.jetbrains.kotlin"
+        "/^org\\.jetbrains\\.kotlin(\\.|:|$)/"
+      ]
+    },
+    {
+      "description": "The FFmpeg presets are built against one JavaCPP release (the suffix of their version), so the two only work moved together",
+      "groupName": "JavaCPP and FFmpeg",
+      "groupSlug": "javacpp",
+      "matchPackageNames": [
+        "org.bytedeco:javacpp",
+        "org.bytedeco:ffmpeg"
       ]
     },
     {

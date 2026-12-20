@@ -17,7 +17,6 @@ appcompat = "1.8.0"
 burst = "2.15.0"
 cadence = "0.2.0"
 clikt = "5.2.1"
-core-ktx = "1.20.0"
 coroutines = "1.11.0"
 drop = "0.8.0"
 compose-multiplatform = "1.13.0"
@@ -54,6 +53,10 @@ sqldelight = "2.4.1"
 store = "5.0.0"
 material3 = "1.5.0"
 firebase-bom = "35.3.0"
+firebase-appdistribution-gradle = "5.3.1"
+firebase-crashlytics-gradle = "3.0.8"
+google-services = "4.6.0"
+kotlinx-io = "0.9.3"
 core = "1.20.0"
 vlcj = "4.12.1"
 jna = "5.19.1"
@@ -61,8 +64,7 @@ bytedeco-ffmpeg = "8.1.2-1.5.14"
 bytedeco-javacpp = "1.5.14"
 work = "2.12.0"
 uiautomator = "2.4.1"
-benchmark-macro-junit4 = "1.5.0"
-baselineprofile = "1.5.0"
+androidx-benchmark = "1.5.0"
 emulatorwtf = "1.8.6"
 profileinstaller = "1.4.1"
 material = "1.14.0"
@@ -87,11 +89,11 @@ kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref 
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
-google-services = "com.google.gms.google-services:4.6.0"
-firebase-crashlytics = "com.google.firebase.crashlytics:3.0.8"
-firebase-appdistribution = "com.google.firebase.appdistribution:5.3.1"
+google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }
+firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebase-crashlytics-gradle" }
+firebase-appdistribution = { id = "com.google.firebase.appdistribution", version.ref = "firebase-appdistribution-gradle" }
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
-baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprofile" }
+baselineprofile = { id = "androidx.baselineprofile", version.ref = "androidx-benchmark" }
 drop = { id = "com.r0adkll.drop", version.ref = "drop" }
 emulatorwtf = { id = "wtf.emulator.gradle", version.ref = "emulatorwtf" }
 modulegraph = { id = "dev.iurysouza.modulegraph", version = "0.16.0" }
@@ -120,7 +122,7 @@ androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.r
 androidx-camera-compose = { module = "androidx.camera:camera-compose", version.ref = "androidxcamera" }
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "androidxcamera" }
 androidx-credentials = "androidx.credentials:credentials:1.6.0"
-androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui", version.ref = "androidxcomposeui" }
 androidx-compose-runtime-tracing = { module = "androidx.compose.runtime:runtime-tracing", version.ref = "androidxcomposeui" }
 androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4-android", version.ref = "androidxcomposeui" }
@@ -245,8 +247,8 @@ ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 ktor-client-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 connectivity-core = { module = "dev.jordond.connectivity:connectivity-core", version.ref = "connectivity" }
 kmp-xlog-api = "com.piasy:kmp-xlog-api:1.5.0"
-kotlinx-io-bytestring = "org.jetbrains.kotlinx:kotlinx-io-bytestring:0.9.3"
-kotlinx-io-core = "org.jetbrains.kotlinx:kotlinx-io-core:0.9.3"
+kotlinx-io-bytestring = { module = "org.jetbrains.kotlinx:kotlinx-io-bytestring", version.ref = "kotlinx-io" }
+kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 oidc-crypto = { module = "io.github.kalinjul.kotlin.multiplatform:oidc-crypto", version = "0.18.4" }
 
 tools-desugarjdklibs = "com.android.tools:desugar_jdk_libs:2.1.5"
@@ -304,14 +306,14 @@ composeCompiler-gradlePlugin = { module = "org.jetbrains.kotlin:compose-compiler
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 metro-gradlePlugin = { module = "dev.zacsweers.metro:gradle-plugin", version.ref = "metro" }
 metro-runtime = { module = "dev.zacsweers.metro:runtime", version.ref = "metro" }
-google-services-gradlePlugin = "com.google.gms:google-services:4.6.0"
-firebase-crashlytics-gradlePlugin = "com.google.firebase:firebase-crashlytics-gradle:3.0.8"
-firebase-appdistribution-gradlePlugin = "com.google.firebase:firebase-appdistribution-gradle:5.3.1"
+google-services-gradlePlugin = { module = "com.google.gms:google-services", version.ref = "google-services" }
+firebase-crashlytics-gradlePlugin = { module = "com.google.firebase:firebase-crashlytics-gradle", version.ref = "firebase-crashlytics-gradle" }
+firebase-appdistribution-gradlePlugin = { module = "com.google.firebase:firebase-appdistribution-gradle", version.ref = "firebase-appdistribution-gradle" }
 
 androidx-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
 androidx-core = { group = "androidx.core", name = "core", version.ref = "core" }
 androidx-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
-androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark-macro-junit4" }
+androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "androidx-benchmark" }
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 
