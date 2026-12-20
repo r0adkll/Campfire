@@ -8,6 +8,11 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlin.time.Duration
 
+/**
+ * Does nothing: iOS widgets run outside the app and count the playing position up themselves, so
+ * they are fed by [app.campfire.widgets.snapshot.IosWidgetSnapshotPublisher] instead, which only
+ * writes when something other than the clock changes.
+ */
 @ContributesBinding(AppScope::class)
 @Inject
 class IosWidgetUpdater : WidgetUpdater {
@@ -15,7 +20,5 @@ class IosWidgetUpdater : WidgetUpdater {
     currentTime: Duration?,
     currentDuration: Duration?,
     playbackSpeed: Float?,
-  ) {
-    // Do nothing.
-  }
+  ) = Unit
 }

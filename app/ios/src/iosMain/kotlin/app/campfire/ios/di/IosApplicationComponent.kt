@@ -7,6 +7,7 @@ import app.campfire.common.di.SharedAppComponent
 import app.campfire.core.app.BuildCommit
 import app.campfire.core.di.AppScope
 import app.campfire.ios.BuildConfig
+import app.campfire.ios.widgets.SystemWidgets
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -20,6 +21,8 @@ import platform.UIKit.UIDevice
 interface IosApplicationComponent :
   SharedAppComponent,
   HomeUiControllerComponent.Factory {
+
+  val systemWidgets: SystemWidgets
 
   @OptIn(ExperimentalNativeApi::class)
   @SingleIn(AppScope::class)
