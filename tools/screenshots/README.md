@@ -18,8 +18,10 @@ used by `tools/testbed/`); this tool adds the Shot Spec, status-bar styling and 
 - macOS with Python 3.11+, Node 20+, `git`, and the Android SDK (`ANDROID_HOME` or `~/Library/Android/sdk`)
   with `platform-tools`, `emulator`, and the system image named in `shots.toml`
   (`system-images;android-36;google_apis;arm64-v8a`).
-- The Sample Library at `~/Libation/StoreSampleLibrary` (or set `CAMPFIRE_SAMPLE_LIBRARY`, which wins
-  over `[sample_library].path`; `[[fixture]]` seeds whose titles that library lacks are skipped).
+- The Sample Library at `~/Libation/StoreSampleLibrary`. `CAMPFIRE_SAMPLE_LIBRARY` overrides
+  `[sample_library].path` with a folder of the same `Audiobooks/` and `Podcasts/` layout; `[[fixture]]`
+  seeds whose titles it lacks are skipped, the run logs a warning (the shots won't be store-ready),
+  and `--regenerate` is refused.
 - An Audiobookshelf checkout at `~/OpenSource/audiobookshelf`. If the path is missing the tool clones
   it at the pinned tag; if it exists on another ref the tool warns and continues.
 

@@ -12,6 +12,7 @@ from campfire_shots import chrome  # noqa: E402
 from campfire_shots.config import TOOL_DIR, WORK_DIR, Shot, load_spec, pinned_now  # noqa: E402
 from campfire_shots.output import write_shots  # noqa: E402
 from campfire_harness import emulator  # noqa: E402
+from campfire_harness.config import SAMPLE_LIBRARY_ENV  # noqa: E402
 from campfire_harness.app import App  # noqa: E402
 from campfire_harness.proc import HarnessError, log, run, set_log_prefix  # noqa: E402
 from campfire_harness.server import Fixture, Server  # noqa: E402
@@ -84,7 +85,12 @@ def main(argv=None) -> int:
     log(f"Class {cls.key}: {[s.name for s in shots]} @ {locale}")
 
     WORK_DIR.mkdir(parents=True, exist_ok=True)
+    if spec.fixture.library_overridden:
+        log(f"WARNING: {SAMPLE_LIBRARY_ENV} is set; shooting from {spec.fixture.sample_library_path}, "
+            "not the store Sample Library")
     if args.regenerate:
+        if spec.fixture.library_overridden:
+            raise HarnessError(f"--regenerate rebuilds the store Sample Library; unset {SAMPLE_LIBRARY_ENV} to use it")
         if not spec.fixture.regenerate_cmd:
             raise HarnessError("--regenerate given but [sample_library].regenerate is not set")
         log("Regenerating the Sample Library…")
