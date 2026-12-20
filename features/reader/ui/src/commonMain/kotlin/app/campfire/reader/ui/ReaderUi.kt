@@ -39,6 +39,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -476,8 +477,10 @@ private fun ReaderBottomBar(
       Row(verticalAlignment = Alignment.CenterVertically) {
         val scrubberLabel = stringResource(Res.string.reader_scrubber)
         val tickColor = MaterialTheme.colorScheme.onSurfaceVariant
+        val sliderState = remember { SliderState() }
+        sliderState.value = shown
         Slider(
-          value = shown,
+          state = sliderState,
           onValueChange = { dragging = it },
           onValueChangeFinished = {
             dragging?.let(onScrub)

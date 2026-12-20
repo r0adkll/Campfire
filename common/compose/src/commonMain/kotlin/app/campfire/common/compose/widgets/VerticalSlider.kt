@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -32,11 +33,12 @@ fun VerticalSlider(
   onValueChangeFinished: (() -> Unit)? = null,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
+  val state = remember(valueRange) { SliderState(value = value, trackRange = valueRange) }
+  state.value = value
   Slider(
-    value = value,
+    state = state,
     onValueChange = onValueChange,
     onValueChangeFinished = onValueChangeFinished,
-    valueRange = valueRange,
     enabled = enabled,
     interactionSource = interactionSource,
     thumb = {

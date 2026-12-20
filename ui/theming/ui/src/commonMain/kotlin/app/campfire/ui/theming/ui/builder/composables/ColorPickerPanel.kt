@@ -28,6 +28,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -206,10 +207,11 @@ internal fun GradientSlider(
   val thumbBorder = MaterialTheme.colorScheme.surfaceContainer
   Column(modifier) {
     Text(label, style = MaterialTheme.typography.labelLarge)
+    val sliderState = remember(maxValue) { SliderState(trackRange = 0f..maxValue) }
+    sliderState.value = value
     Slider(
-      value = value,
+      state = sliderState,
       onValueChange = onValueChange,
-      valueRange = 0f..maxValue,
       thumb = {
         Box(
           Modifier

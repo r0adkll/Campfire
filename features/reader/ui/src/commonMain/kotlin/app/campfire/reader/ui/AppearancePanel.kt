@@ -36,6 +36,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -461,16 +462,20 @@ private fun StepSlider(
         Box(Modifier.semantics { contentDescription = decreaseLabel }) { decreaseIcon() }
       }
     }
+    val sliderSteps = (steps - 1).coerceAtLeast(0)
+    val sliderRange = range.first.toFloat()..range.last.toFloat()
+    val sliderState = remember(sliderSteps, sliderRange) {
+      SliderState(steps = sliderSteps, trackRange = sliderRange)
+    }
+    sliderState.value = dragging ?: value.toFloat()
     Slider(
-      value = dragging ?: value.toFloat(),
+      state = sliderState,
       onValueChange = { raw ->
         dragging = raw
         val stepped = snap(raw)
         if (stepped != value) onValueChange(stepped)
       },
       onValueChangeFinished = { dragging = null },
-      valueRange = range.first.toFloat()..range.last.toFloat(),
-      steps = (steps - 1).coerceAtLeast(0),
       // A mark for every step crowds the track; the value beside the title says where it is
       track = { sliderState -> SliderDefaults.Track(sliderState = sliderState, drawTick = { _, _ -> }) },
       modifier = Modifier

@@ -293,6 +293,7 @@ include(":scripts:app")
 include(
   ":thirdparty:kmp-socketio",
   ":thirdparty:socketio-kotlin",
+  ":thirdparty:wavy-slider",
 )
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")

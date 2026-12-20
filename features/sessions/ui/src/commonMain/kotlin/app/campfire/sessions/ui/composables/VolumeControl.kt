@@ -167,7 +167,6 @@ private fun VolumeSliderColumn(
   // Controlled, exactly as the value-based Slider overload drives its own state: the slider
   // reports a drag and the volume comes back round through the controller, never from here.
   val sliderState = remember { SliderState() }
-  sliderState.onValueChange = { state.eventSink(VolumeUiEvent.SetVolume(it)) }
   sliderState.value = state.volume
 
   Column(
@@ -180,13 +179,14 @@ private fun VolumeSliderColumn(
     val interactionSource = remember { MutableInteractionSource() }
     VerticalSlider(
       state = sliderState,
+      onValueChange = { state.eventSink(VolumeUiEvent.SetVolume(it)) },
       // Louder is up; the default runs the other way
-      reverseDirection = true,
+      topToBottom = false,
       interactionSource = interactionSource,
       thumb = {
         SliderDefaults.Thumb(
           interactionSource = interactionSource,
-          sliderState = sliderState,
+          isVertical = true,
           thumbSize = DpSize(32.dp, 4.dp),
         )
       },
