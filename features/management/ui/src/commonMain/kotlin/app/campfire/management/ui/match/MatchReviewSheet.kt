@@ -55,6 +55,7 @@ import app.campfire.common.compose.widgets.primaryShortcut
 import app.campfire.common.compose.widgets.sheets.LocalSheetPresentation
 import app.campfire.common.compose.widgets.sheets.SheetPresentation
 import app.campfire.management.api.match.ImageSize
+import app.campfire.management.ui.editor.LocalEditorCoverAspectRatio
 import campfire.features.management.ui.generated.resources.Res
 import campfire.features.management.ui.generated.resources.cd_current_cover
 import campfire.features.management.ui.generated.resources.cd_new_cover
@@ -415,15 +416,17 @@ internal fun CoverSide(
     verticalArrangement = Arrangement.spacedBy(4.dp),
     modifier = modifier.width(side),
   ) {
+    val aspectRatio = LocalEditorCoverAspectRatio.current
     CoverImage(
       imageUrl = url,
       contentDescription = contentDescription,
       placeholder = placeholderBookPainter(),
       size = side,
+      aspectRatio = aspectRatio,
       shape = coverImageShape(side),
       modifier = Modifier
         .padding(bottom = 4.dp)
-        .size(side),
+        .size(width = side * aspectRatio, height = side),
     )
     Text(
       text = label,

@@ -4,7 +4,7 @@ Shared Python automation for the tools that need a real Audiobookshelf server an
 
 | Module | What it does |
 |---|---|
-| `campfire_harness/config.py` | Parses the shared spec sections: `[server]`, `[sample_library]`, `[fixture]`, `[app]`, plus a device definition |
+| `campfire_harness/config.py` | Parses the shared spec sections: `[server]`, `[sample_library]` (its `path` overridden by `CAMPFIRE_SAMPLE_LIBRARY`: a folder with the spec's library layout, whose missing `[[fixture]]` seed titles are skipped), `[fixture]`, `[app]`, plus a device definition |
 | `campfire_harness/server.py` | Runs the local Audiobookshelf checkout with a fresh data dir (`Server`), talks to its API (`AbsClient`), creates and scans the Sample Library libraries and seeds progress, sessions and playlists (`Fixture`) |
 | `campfire_harness/emulator.py` | Creates pinned AVDs directly in `~/.android/avd`, boots and stops them, applies automation settings |
 | `campfire_harness/app.py` | Builds and installs the app, sends the debug-only `campfire_action` intents, reads and taps the UI through uiautomator |

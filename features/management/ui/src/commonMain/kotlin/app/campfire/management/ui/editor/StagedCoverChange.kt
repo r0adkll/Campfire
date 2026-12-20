@@ -116,13 +116,15 @@ internal fun LabeledCover(
     verticalArrangement = Arrangement.spacedBy(4.dp),
     modifier = modifier,
   ) {
+    val aspectRatio = LocalEditorCoverAspectRatio.current
     CoverImage(
       imageUrl = url,
       contentDescription = contentDescription,
       size = size,
+      aspectRatio = aspectRatio,
       placeholder = placeholderBookPainter(),
       shape = coverImageShape(size),
-      modifier = Modifier.size(size),
+      modifier = Modifier.size(width = size * aspectRatio, height = size),
     )
     Text(
       text = label,

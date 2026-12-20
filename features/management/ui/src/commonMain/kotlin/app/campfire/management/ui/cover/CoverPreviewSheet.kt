@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import app.campfire.common.compose.widgets.sheets.AdaptiveSheetOverlay
 import app.campfire.common.compose.widgets.sheets.LocalSheetPresentation
 import app.campfire.common.compose.widgets.sheets.SheetPresentation
 import app.campfire.management.api.match.ImageSize
+import app.campfire.management.ui.editor.LocalEditorCoverAspectRatio
 import app.campfire.management.ui.match.CoverSide
 import app.campfire.management.ui.match.compareCoverSizes
 import campfire.features.management.ui.generated.resources.Res
@@ -73,6 +75,7 @@ internal fun CoverPreviewSheet(
   val overlayHost = LocalOverlayHost.current
   val latestState by rememberUpdatedState(state)
   val latestEnabled by rememberUpdatedState(enabled)
+  val latestAspectRatio by rememberUpdatedState(LocalEditorCoverAspectRatio.current)
   LaunchedEffect(overlayHost) {
     snapshotFlow { latestState.preview != null }
       .filter { it }
@@ -87,13 +90,15 @@ internal fun CoverPreviewSheet(
               if (preview == null) navigator.finish(Unit)
             }
             shown[0]?.let {
-              CoverPreviewContent(
-                preview = it,
-                currentUrl = latestState.currentUrl,
-                currentSize = latestState.currentSize,
-                canUse = latestEnabled && latestState.canUseAddresses,
-                eventSink = latestState.eventSink,
-              )
+              CompositionLocalProvider(LocalEditorCoverAspectRatio provides latestAspectRatio) {
+                CoverPreviewContent(
+                  preview = it,
+                  currentUrl = latestState.currentUrl,
+                  currentSize = latestState.currentSize,
+                  canUse = latestEnabled && latestState.canUseAddresses,
+                  eventSink = latestState.eventSink,
+                )
+              }
             }
           },
         )
@@ -172,13 +177,15 @@ internal fun CoverPreviewContent(
           .padding(horizontal = 24.dp),
       ) {
         val side = minOf(maxWidth, PreviewMaxSize)
+        val aspectRatio = LocalEditorCoverAspectRatio.current
         CoverImage(
           imageUrl = preview.url,
           contentDescription = stringResource(Res.string.cd_new_cover),
           size = side,
+          aspectRatio = aspectRatio,
           placeholder = placeholderBookPainter(),
           shape = coverImageShape(side),
-          modifier = Modifier.size(side),
+          modifier = Modifier.size(width = side * aspectRatio, height = side),
         )
       }
 

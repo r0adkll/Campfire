@@ -25,6 +25,14 @@ kotlin {
 
         implementation(libs.compose.runtime)
         implementation(libs.compose.ui)
+        implementation(libs.kotlinx.serialization.json)
+      }
+    }
+
+    iosMain {
+      dependencies {
+        implementation(projects.data.network.api)
+        implementation(libs.ktor.client.core)
       }
     }
 

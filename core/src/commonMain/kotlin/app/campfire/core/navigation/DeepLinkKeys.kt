@@ -114,7 +114,10 @@ sealed interface DeepLink {
     val nonce: Long = 0L,
   ) : DeepLink
 
-  /** Debug-only: expand the playback bar into the full player. */
+  /**
+   * Expand the playback bar into the full player. Debug-only on Android; on iOS it is what tapping
+   * the Now Playing widget opens.
+   */
   data class ExpandPlayer(
     val nonce: Long = 0L,
   ) : DeepLink

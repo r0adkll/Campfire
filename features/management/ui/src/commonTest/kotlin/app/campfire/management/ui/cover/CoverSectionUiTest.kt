@@ -11,8 +11,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -22,9 +26,12 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import app.campfire.common.compose.LocalWindowSizeClass
 import app.campfire.management.api.match.ImageSize
+import app.campfire.management.ui.editor.LocalEditorCoverAspectRatio
 import app.campfire.management.ui.editor.StagedCover
 import app.campfire.management.ui.match.FakeMetadataMatchRepository.Companion.Audible
 import app.campfire.management.ui.match.FakeMetadataMatchRepository.Companion.Google
+import assertk.assertThat
+import assertk.assertions.isCloseTo
 import com.slack.circuit.overlay.ContentWithOverlays
 import com.slack.circuit.test.TestEventSink
 import kotlin.test.Test
@@ -237,12 +244,51 @@ class CoverSectionUiTest {
     onNodeWithText("Searching for covers, or using one from an address, takes the upload permission").assertExists()
   }
 
-  private fun ComposeUiTest.setSection(state: CoverUiState, wide: Boolean = false) = setSection(wide) { state }
+  @Test
+  fun inALibraryOfBookCoversTheCoversFoundAreTall() = runComposeUiTest {
+    setSection(
+      coverUiState(results = listOf(CoverResults(Audible, CoverSearch.Found(listOf(AudibleCover))))),
+      aspectRatio = BookCoverAspectRatio,
+    )
 
-  private fun ComposeUiTest.setSection(wide: Boolean = false, state: () -> CoverUiState) {
+    onNodeWithTag("cover_result").assertAspectRatio(BookCoverAspectRatio)
+    onNodeWithContentDescription("The current cover").assertAspectRatio(BookCoverAspectRatio)
+  }
+
+  @Test
+  fun inALibraryOfBookCoversTheCoverLookedAtIsTall() = runComposeUiTest {
+    setSection(
+      coverUiState(preview = CoverPreview(listOf(AudibleCover), 0)),
+      aspectRatio = BookCoverAspectRatio,
+    )
+
+    // The sheet is composed apart from the section, so it's handed the shape again
+    onAllNodesWithContentDescription("The new cover")[0].assertAspectRatio(BookCoverAspectRatio)
+  }
+
+  private fun SemanticsNodeInteraction.assertAspectRatio(expected: Float) {
+    val bounds = getUnclippedBoundsInRoot()
+    val ratio = (bounds.right - bounds.left) / (bounds.bottom - bounds.top)
+    assertThat(ratio).isCloseTo(expected, 0.01f)
+  }
+
+  private fun ComposeUiTest.setSection(
+    state: CoverUiState,
+    wide: Boolean = false,
+    aspectRatio: Float = 1f,
+  ) = setSection(wide, aspectRatio) { state }
+
+  private fun ComposeUiTest.setSection(
+    wide: Boolean = false,
+    aspectRatio: Float = 1f,
+    state: () -> CoverUiState,
+  ) {
     setContent {
       // The window the sheet a cover's looked at in reads to choose its side
-      CompositionLocalProvider(LocalWindowSizeClass provides WindowSizeClass(minWidthDp = 400, minHeightDp = 900)) {
+      CompositionLocalProvider(
+        LocalWindowSizeClass provides WindowSizeClass(minWidthDp = 400, minHeightDp = 900),
+        LocalEditorCoverAspectRatio provides aspectRatio,
+      ) {
         ContentWithOverlays {
           CoverSection(
             state = state().copy(eventSink = events),
@@ -263,5 +309,6 @@ class CoverSectionUiTest {
   private companion object {
     const val AudibleCover = "https://m.media-amazon.com/images/I/ruin.jpg"
     const val GoogleCover = "https://books.google.com/books/content?id=ruin"
+    const val BookCoverAspectRatio = 0.625f
   }
 }

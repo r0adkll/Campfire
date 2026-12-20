@@ -95,9 +95,11 @@ class SideSheetDragTest {
 
     val atRest = onNodeWithTag(PanelBody).getBoundsInRoot().left
 
+    // A slow drag: let go straight after one quick move and it is a flick, which closes the panel
+    // on its speed however short the distance.
     onNodeWithTag(PanelBody).performTouchInput {
       down(center)
-      moveBy(Offset(24f, 0f))
+      repeat(3) { moveBy(Offset(8f, 0f), delayMillis = 200) }
       up()
     }
 

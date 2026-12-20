@@ -21,12 +21,12 @@ import app.campfire.common.compose.window.WindowScreenLauncher
 import app.campfire.common.root.CampfireContent
 import app.campfire.common.root.WindowScreenContent
 import app.campfire.common.root.ui.LocalTabletopFold
-import app.campfire.core.navigation.DeepLink
 import app.campfire.ios.glass.HazeGlassFactory
 import app.campfire.ios.icons.SfSymbols
 import app.campfire.ios.navigation.SystemFold
 import app.campfire.ios.navigation.SystemPageBar
 import app.campfire.ios.navigation.SystemTabBar
+import app.campfire.ios.widgets.SystemWidgets
 import app.campfire.ui.navigation.bar.LocalSystemTabBarState
 import dev.zacsweers.metro.Inject
 import platform.Foundation.NSURL
@@ -40,9 +40,16 @@ class CampfireUiViewController(
   private val systemTabBar: SystemTabBar,
   private val systemPageBar: SystemPageBar,
   private val systemFold: SystemFold,
+  private val systemWidgets: SystemWidgets,
 ) {
-  operator fun invoke(): UIViewController =
-    createUiViewController(campfireContent, windowScreenContent, systemTabBar, systemPageBar, systemFold)
+  operator fun invoke(): UIViewController = createUiViewController(
+    campfireContent,
+    windowScreenContent,
+    systemTabBar,
+    systemPageBar,
+    systemFold,
+    systemWidgets,
+  )
 }
 
 private fun createUiViewController(
@@ -51,6 +58,7 @@ private fun createUiViewController(
   systemTabBar: SystemTabBar,
   systemPageBar: SystemPageBar,
   systemFold: SystemFold,
+  systemWidgets: SystemWidgets,
 ): UIViewController = ComposeUIViewController {
   val uiViewController = LocalUIViewController.current
 
@@ -91,7 +99,7 @@ private fun createUiViewController(
   ) {
     campfireContent(
       { /* No-Op */ },
-      DeepLink.None,
+      systemWidgets.deepLink,
       Modifier,
     )
   }
