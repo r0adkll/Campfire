@@ -28,7 +28,16 @@ import platform.UIKit.UIImage
 interface ArtworkLoader {
 
   /** The cover at [url] as Now Playing artwork, or null when it can't be fetched or decoded. */
-  suspend fun load(url: String): MPMediaItemArtwork?
+  suspend fun load(url: String): MPMediaItemArtwork? {
+    val image = loadImage(url, CoverUrls.ARTWORK_WIDTH) ?: return null
+    return MPMediaItemArtwork(boundsSize = image.size) { _ -> image }
+  }
+
+  /**
+   * The cover or author image at [url], asked of the server about [widthPx] wide, or null when it
+   * can't be fetched or decoded.
+   */
+  suspend fun loadImage(url: String, widthPx: Int): UIImage?
 }
 
 @ContributesBinding(AppScope::class)
@@ -38,18 +47,21 @@ class NetworkArtworkLoader(
   private val dispatcherProvider: DispatcherProvider,
 ) : ArtworkLoader {
 
-  @OptIn(ExperimentalForeignApi::class)
-  override suspend fun load(url: String): MPMediaItemArtwork? = withContext(dispatcherProvider.io) {
+  override suspend fun loadImage(url: String, widthPx: Int): UIImage? = withContext(dispatcherProvider.io) {
     // Artwork is decoration: an unreachable server or a bad image must never fail playback
     try {
-      val response = httpClient.get(CoverUrls.sized(url, CoverUrls.ARTWORK_WIDTH))
-      if (!response.status.isSuccess()) return@withContext null
-      val image = UIImage.imageWithData(response.bodyAsBytes().toNSData()) ?: return@withContext null
-      MPMediaItemArtwork(boundsSize = image.size) { _ -> image }
+      val response = httpClient.get(CoverUrls.sized(url, widthPx))
+      if (!response.status.isSuccess()) {
+        bark(LogPriority.WARN) { "Artwork request answered ${response.status.value}" }
+        return@withContext null
+      }
+      val bytes = response.bodyAsBytes()
+      UIImage.imageWithData(bytes.toNSData())
+        ?: null.also { bark(LogPriority.WARN) { "Artwork response of ${bytes.size} bytes is not an image" } }
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
-      bark(LogPriority.WARN, throwable = e) { "Unable to load Now Playing artwork" }
+      bark(LogPriority.WARN, throwable = e) { "Unable to load artwork" }
       null
     }
   }

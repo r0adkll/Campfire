@@ -11,6 +11,7 @@
 		058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */; };
 		2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2152FB032600AC8F00CF470E /* iOSApp.swift */; };
 		7555FF83242A565900829871 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7555FF82242A565900829871 /* ContentView.swift */; };
+		CA7B1A0E2F00000100000002 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA7B1A0E2F00000100000001 /* CarPlaySceneDelegate.swift */; };
 		A7FF00F82D47D69E002E5282 /* config.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = A7FF00F72D47D69E002E5282 /* config.xcconfig */; };
 		B1C0FFEE2E00000100000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B1C0FFEE2E00000100000001 /* PrivacyInfo.xcprivacy */; };
 		C4F1D6E02F00000100000011 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F1D6E02F00000100000002 /* WidgetSnapshot.swift */; };
@@ -64,6 +65,7 @@
 		2152FB032600AC8F00CF470E /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
 		7555FF7B242A565900829871 /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7555FF82242A565900829871 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		CA7B1A0E2F00000100000001 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
 		7555FF8C242A565B00829871 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A7FF00F72D47D69E002E5282 /* config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = config.xcconfig; sourceTree = "<group>"; };
 		B1C0FFEE2E00000100000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -130,6 +132,7 @@
 			isa = PBXGroup;
 			children = (
 				058557BA273AAA24004C7B11 /* Assets.xcassets */,
+				CA7B1A0E2F00000100000001 /* CarPlaySceneDelegate.swift */,
 				7555FF82242A565900829871 /* ContentView.swift */,
 				7555FF8C242A565B00829871 /* Info.plist */,
 				C4F1D6E02F00000100000001 /* iosApp.entitlements */,
@@ -297,6 +300,7 @@
 			files = (
 				2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */,
 				7555FF83242A565900829871 /* ContentView.swift in Sources */,
+				CA7B1A0E2F00000100000002 /* CarPlaySceneDelegate.swift in Sources */,
 				C4F1D6E02F00000100000012 /* PlaybackIntents.swift in Sources */,
 				C4F1D6E02F00000100000011 /* WidgetSnapshot.swift in Sources */,
 			);
@@ -452,7 +456,7 @@
 				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
-				DEVELOPMENT_TEAM = 583G6MALTB;
+				DEVELOPMENT_TEAM = N6RWL4DC5S;
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -488,7 +492,7 @@
 				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
-				DEVELOPMENT_TEAM = 583G6MALTB;
+				DEVELOPMENT_TEAM = N6RWL4DC5S;
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -521,7 +525,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = CampfireWidgets/CampfireWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 583G6MALTB;
+				DEVELOPMENT_TEAM = N6RWL4DC5S;
 				INFOPLIST_FILE = CampfireWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -543,7 +547,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = CampfireWidgets/CampfireWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 583G6MALTB;
+				DEVELOPMENT_TEAM = N6RWL4DC5S;
 				INFOPLIST_FILE = CampfireWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
 				LD_RUNPATH_SEARCH_PATHS = (

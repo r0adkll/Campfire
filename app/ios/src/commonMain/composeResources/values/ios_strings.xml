@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="carplay_category_home">Home</string>
+  <string name="carplay_category_shows">Shows</string>
+  <string name="carplay_category_series">Series</string>
+  <string name="carplay_category_authors">Authors</string>
+  <string name="carplay_category_playlists">Playlists</string>
+  <string name="carplay_category_collections">Collections</string>
+  <string name="carplay_category_downloads">Downloads</string>
+  <string name="carplay_category_more">More</string>
+  <string name="carplay_loading">Loading…</string>
+  <string name="carplay_empty_title">Nothing here yet</string>
+  <string name="carplay_signed_out_title">Sign in on your iPhone</string>
+  <string name="carplay_signed_out_subtitle">Open Campfire on your iPhone and add a campsite to listen here.</string>
+  <string name="carplay_chapters">Chapters</string>
+  <plurals name="carplay_book_count">
+    <item quantity="one">%1$d book</item>
+    <item quantity="other">%1$d books</item>
+  </plurals>
+  <plurals name="carplay_episode_count">
+    <item quantity="one">%1$d episode</item>
+    <item quantity="other">%1$d episodes</item>
+  </plurals>
+  <plurals name="carplay_item_count">
+    <item quantity="one">%1$d item</item>
+    <item quantity="other">%1$d items</item>
+  </plurals>
+</resources>
