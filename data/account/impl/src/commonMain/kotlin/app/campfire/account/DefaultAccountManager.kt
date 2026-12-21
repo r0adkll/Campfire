@@ -5,6 +5,7 @@ package app.campfire.account
 
 import app.campfire.account.api.AbsToken
 import app.campfire.account.api.AccountManager
+import app.campfire.account.api.LocalServerUrls
 import app.campfire.account.api.ServerRepository
 import app.campfire.account.api.UserSessionManager
 import app.campfire.account.api.di.UserGraphManager
@@ -40,6 +41,7 @@ class DefaultAccountManager(
   private val userSessionManager: UserSessionManager,
   private val tokenStorage: TokenStorage,
   private val extraHeaderStorage: ExtraHeaderStorage,
+  private val localServerUrls: LocalServerUrls,
   private val logoutUseCase: LogoutUseCase,
   private val serverRepository: ServerRepository,
   private val userGraphManager: UserGraphManager,
@@ -164,6 +166,7 @@ class DefaultAccountManager(
     // Delete the accounts token / data
     tokenStorage.remove(server.user.id)
     extraHeaderStorage.remove(server.user.id)
+    localServerUrls.set(server.user.id, null)
     accountBackups.forget(server.user.id)
     userSettingsStore.clear(server.user.id)
 

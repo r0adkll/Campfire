@@ -68,6 +68,12 @@ internal fun ConnectionPane(
       )
     }
 
+    LocalServerAddressSettings(
+      localServerUrl = state.localServerUrl,
+      serverUrl = state.serverUrl,
+      onEvent = state.eventSink,
+    )
+
     CustomHeaderSettings(
       headers = state.customHeaders,
       onEvent = state.eventSink,

@@ -15,6 +15,7 @@ import app.campfire.core.logging.Corked
 import app.campfire.core.session.UserSession
 import app.campfire.network.RequestOrigin
 import app.campfire.network.reachability.ServerReachability
+import app.campfire.network.reachability.ServerRoute
 import app.campfire.settings.api.ConnectionSettings
 import app.campfire.settings.api.DevSettings
 import app.campfire.socket.SocketManager
@@ -75,6 +76,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -94,6 +96,7 @@ class DefaultSocketManager(
   private val connectionSettings: ConnectionSettings,
   private val connectivity: Connectivity,
   private val serverReachability: ServerReachability,
+  private val serverRoute: ServerRoute,
   private val devSettings: DevSettings,
   @ForScope(AppScope::class) private val coroutineScope: CoroutineScope,
 ) : SocketManager {
@@ -192,6 +195,9 @@ class DefaultSocketManager(
 
     val userId = session.user.id
     val url = session.user.serverUrl
+    // The server's local address while it answers on this network; reachability and token refresh
+    // stay keyed to the sign-in address, as they are for HTTP
+    val connectUrl = serverRoute.observeBaseUrl(url).first()
     // A fresh start deserves a fresh retry budget — without this, a manual retryConnection()
     // after the retry loop gave up would hit auth_failed with zero attempts remaining.
     authFailureCount = 0
@@ -210,7 +216,7 @@ class DefaultSocketManager(
       this.reconnectionDelay = RECONNECTION_DELAY_MS
       this.reconnectionDelayMax = RECONNECTION_DELAY_MAX_MS
     }
-    IO.socket(url, opts) { newSocket ->
+    IO.socket(connectUrl, opts) { newSocket ->
       socket = newSocket
 
       newSocket.on(Socket.EVENT_CONNECT) {
@@ -462,14 +468,16 @@ class DefaultSocketManager(
       val session = userSession as? UserSession.LoggedIn ?: return
       // collectLatest cancels the previous start when the setting flips, so toggling off
       // mid-connection cleanly disconnects and toggling back on spins up a fresh socket. Editing
-      // the custom headers restarts it too, so the new headers reach the WebSocket handshake.
+      // the custom headers restarts it too, so the new headers reach the WebSocket handshake, and
+      // so does switching between the server's local and sign-in addresses.
       observerJob = socketManager.coroutineScope.launch {
         combine(
           socketManager.connectionSettings.observeSocketEnabled(),
           socketManager.accountManager.observeExtraHeaders(session.user.id),
-        ) { enabled, headers -> enabled to headers }
+          socketManager.serverRoute.observeBaseUrl(session.user.serverUrl),
+        ) { enabled, headers, baseUrl -> Triple(enabled, headers, baseUrl) }
           .distinctUntilChanged()
-          .collectLatest { (enabled, _) ->
+          .collectLatest { (enabled, _, _) ->
             if (enabled) {
               socketManager.stop()
               socketManager.start(session)
