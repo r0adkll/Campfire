@@ -4,6 +4,7 @@
 package app.campfire.audioplayer.impl
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.Format
 import androidx.media3.common.Player
@@ -15,6 +16,7 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioOffloadSupportProvider
 import app.campfire.audioplayer.model.AudioOutputDiagnostics
+import app.campfire.core.logging.LogPriority
 import app.campfire.core.logging.bark
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +35,10 @@ import kotlinx.coroutines.flow.update
  * and the decoded output that replaces it can stall (Media3 then reports the player stuck). So when
  * leaving offload this flushes the pipeline with a seek in place, and the equalizer's effects wait,
  * via [runWhenDecoded], until a decoded output is playing.
+ *
+ * Offloaded playback can also get stuck flipping between playing and buffering at one position
+ * (see [OffloadStallDetector]). That's broken with the same flush, and if it comes back soon after,
+ * offload is given up until another book is played.
  */
 @OptIn(UnstableApi::class)
 internal class AudioOffloadController(
@@ -59,12 +65,35 @@ internal class AudioOffloadController(
 
   private var settingEnabled = true
   private var equalizerEnabled = false
+  private var stalledBook = false
+  private var bookId: String? = null
+  private val stallDetector = OffloadStallDetector()
 
   /** The audio track the player is playing to, if any. */
   private var audioTrack: AudioSink.AudioTrackConfig? = null
   private var pendingUntilDecoded: (() -> Unit)? = null
 
+  // Read from the playback thread by the load control
+  @Volatile private var offloaded = false
+
+  @Volatile private var inputBitrate = Format.NO_VALUE
+
+  /**
+   * The offloaded audio's bitrate in bits per second, zero or less if it isn't known, or null
+   * when the audio isn't offloaded.
+   */
+  val offloadedBitrate: Int? get() = if (offloaded) inputBitrate else null
+
   init {
+    exoPlayer.addListener(
+      object : Player.Listener {
+        override fun onPlaybackStateChanged(playbackState: Int) {
+          if (playbackState == Player.STATE_BUFFERING && exoPlayer.playWhenReady && isPlayingOffloaded) {
+            onOffloadedBuffering()
+          }
+        }
+      },
+    )
     exoPlayer.addAnalyticsListener(
       object : AnalyticsListener {
         override fun onAudioTrackInitialized(
@@ -72,6 +101,7 @@ internal class AudioOffloadController(
           audioTrackConfig: AudioSink.AudioTrackConfig,
         ) {
           audioTrack = audioTrackConfig
+          offloaded = audioTrackConfig.offload
           _diagnostics.update { it.copy(offloaded = audioTrackConfig.offload) }
           bark { "Audio track initialized (offload=${audioTrackConfig.offload})" }
           if (!audioTrackConfig.offload) {
@@ -89,6 +119,7 @@ internal class AudioOffloadController(
           // A replacement can be initialized before the old track is released
           if (audioTrack == audioTrackConfig) {
             audioTrack = null
+            offloaded = false
             _diagnostics.update { it.copy(offloaded = null) }
           }
         }
@@ -98,6 +129,7 @@ internal class AudioOffloadController(
           format: Format,
           decoderReuseEvaluation: DecoderReuseEvaluation?,
         ) {
+          inputBitrate = format.bitrate
           val support = supportProvider.getAudioOffloadSupport(format, exoPlayer.audioAttributes)
           _diagnostics.update {
             it.copy(
@@ -126,6 +158,38 @@ internal class AudioOffloadController(
     applyPreferences()
   }
 
+  /**
+   * Called as each session is prepared. Offload given up after repeated stalls comes back for a
+   * different book, but not when the same one is prepared again (e.g. to recover from an error).
+   */
+  fun onBookPrepared(libraryItemId: String) {
+    if (libraryItemId == bookId) return
+    bookId = libraryItemId
+    stallDetector.reset()
+    if (stalledBook) {
+      stalledBook = false
+      applyPreferences()
+    }
+  }
+
+  private fun onOffloadedBuffering() {
+    when (stallDetector.onBuffering(exoPlayer.currentPosition, SystemClock.elapsedRealtime())) {
+      OffloadStallDetector.Action.None -> Unit
+      OffloadStallDetector.Action.Flush -> {
+        bark(LogPriority.WARN) { "Offloaded playback stuck at ${exoPlayer.currentPosition}ms; flushing" }
+        exoPlayer.seekTo(exoPlayer.currentMediaItemIndex, exoPlayer.currentPosition)
+      }
+      OffloadStallDetector.Action.StopOffloading -> {
+        bark(LogPriority.WARN) {
+          "Offloaded playback stuck again at ${exoPlayer.currentPosition}ms; decoding this book instead"
+        }
+        stalledBook = true
+        // Leaving offload flushes the pipeline itself
+        applyPreferences()
+      }
+    }
+  }
+
   fun setEqualizerEnabled(enabled: Boolean) {
     equalizerEnabled = enabled
     applyPreferences()
@@ -146,7 +210,7 @@ internal class AudioOffloadController(
 
   private fun applyPreferences() {
     _diagnostics.update { it.copy(offloadSettingEnabled = settingEnabled, equalizerEnabled = equalizerEnabled) }
-    val preferences = audioOffloadPreferences(enabled = settingEnabled && !equalizerEnabled)
+    val preferences = audioOffloadPreferences(enabled = settingEnabled && !equalizerEnabled && !stalledBook)
     val current = exoPlayer.trackSelectionParameters
     if (current.audioOffloadPreferences == preferences) return
 

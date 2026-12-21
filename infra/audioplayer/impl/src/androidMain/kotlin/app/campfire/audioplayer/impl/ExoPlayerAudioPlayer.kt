@@ -146,14 +146,18 @@ class ExoPlayerAudioPlayer(
       true,
     )
     .setLoadControl(
-      DefaultLoadControl.Builder()
-        .setBufferDurationsMs(
-          15 * 1000, // minBuffer
-          30 * 1000, // maxBuffer (was 45s)
-          2 * 1000, // playbackBuffer
-          10 * 1000, // backBuffer (was 20s)
-        )
-        .build(),
+      OffloadReadAheadLoadControl(
+        delegate = DefaultLoadControl.Builder()
+          .setBufferDurationsMs(
+            15 * 1000, // minBuffer
+            30 * 1000, // maxBuffer (was 45s)
+            2 * 1000, // playbackBuffer
+            10 * 1000, // backBuffer (was 20s)
+          )
+          .build(),
+        // Called on the playback thread, which only starts loading once the player is prepared
+        offloadedBitrate = { audioOffload.offloadedBitrate },
+      ),
     )
     .setBandwidthMeter(
       DefaultBandwidthMeter.Builder(context)
@@ -163,7 +167,7 @@ class ExoPlayerAudioPlayer(
     .build()
     .also { AudioPlayerDebugHooks.Holder.hooks.onExoPlayerCreated(it) }
 
-  private val audioOffload = AudioOffloadController(context, exoPlayer)
+  private val audioOffload: AudioOffloadController = AudioOffloadController(context, exoPlayer)
 
   override val audioOutputDiagnostics: StateFlow<AudioOutputDiagnostics?> = audioOffload.diagnostics
 
@@ -342,6 +346,7 @@ class ExoPlayerAudioPlayer(
     hlsFallbackAttempted = false
     finishedListener = onFinished
     playbackSpeed.value = settings.playbackSpeedFor(session.libraryItem.id)
+    audioOffload.onBookPrepared(session.libraryItem.id)
     updateEqualizer(equalizerSettings.equalizerProfileFor(session.libraryItem.id))
     _error.value = null
     state.value = AudioPlayer.State.Initializing

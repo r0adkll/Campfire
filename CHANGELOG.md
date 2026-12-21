@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- [Android] Playback getting stuck flickering between playing and paused until stopped
 - Long server names in the account switcher getting squeezed by the switch account button
 - [Android, iOS] The keyboard capitalizing or autocorrecting the username when signing in
 - The account switcher's retry connection button having no screen reader label or tooltip
