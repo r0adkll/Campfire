@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Uploads listening recorded while the server was out of reach as soon as it can be reached
- * again, instead of waiting for the next play or pause (the only other times sync runs).
+ * again, and whatever an earlier session left behind as soon as this one starts, instead of
+ * waiting for the next play or pause (the only other times sync runs).
  *
  * Reachability alone isn't enough to trigger on: it only changes when something makes a request,
  * and with the app in the background nothing does. So regaining the network, or moving back onto
@@ -47,20 +48,29 @@ class ReconnectSessionSync(
   override suspend fun onCreate() {
     val serverUrl = userSession.user?.serverUrl ?: return
     coroutineScopeHolder.get().launch {
+      // Listening can also be left over from a session that ended before it was uploaded: the
+      // app was closed while the server was away, or the user was signed out and is back.
+      ibark { "Session started; syncing sessions left from the last one" }
+      sync()
+
       reconnectTriggers(
         status = serverReachability.status,
         inRange = serverReachability.observeInRange(serverUrl),
         online = connectivity.statusUpdates.map { it.isConnected },
       ).collect {
         ibark { "Server may be reachable again; syncing sessions recorded while away" }
-        try {
-          remoteSessionsUpdater.update(skipInterval = true)
-        } catch (e: CancellationException) {
-          throw e
-        } catch (e: Exception) {
-          ebark(e) { "Reconnect sync failed" }
-        }
+        sync()
       }
+    }
+  }
+
+  private suspend fun sync() {
+    try {
+      remoteSessionsUpdater.update(skipInterval = true)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      ebark(e) { "Session sync failed" }
     }
   }
 }
