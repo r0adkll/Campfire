@@ -5,7 +5,7 @@ package app.campfire.bookinfo.hardcover.settings
 
 import app.campfire.bookinfo.hardcover.di.HardcoverSettings
 import app.campfire.core.di.AppScope
-import com.russhwolf.settings.PreferencesSettings
+import app.campfire.securesettings.desktopEncryptedSettings
 import com.russhwolf.settings.Settings
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -16,7 +16,9 @@ actual interface PlatformHardcoverSettingsComponent {
   @SingleIn(AppScope::class)
   @Provides
   @HardcoverSettings
-  fun provideHardcoverSettings(delegate: Preferences): Settings {
-    return PreferencesSettings(delegate)
-  }
+  fun provideHardcoverSettings(delegate: Preferences): Settings = desktopEncryptedSettings(
+    name = "hardcover",
+    delegate = delegate,
+    keyPrefixes = listOf("hardcoverToken_", "hardcoverAccount_", "hardcoverTokenInvalid_"),
+  )
 }

@@ -4,7 +4,7 @@
 package app.campfire.account.settings
 
 import app.campfire.core.di.AppScope
-import com.russhwolf.settings.PreferencesSettings
+import app.campfire.securesettings.desktopEncryptedSettings
 import com.russhwolf.settings.Settings
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -19,14 +19,16 @@ actual interface PlatformTokenSettingsComponent {
   @SingleIn(AppScope::class)
   @Provides
   @TokenSettings
-  fun provideTokenSettings(delegate: Preferences): Settings {
-    return PreferencesSettings(delegate)
-  }
+  fun provideTokenSettings(delegate: Preferences): Settings = desktopTokenSettings(delegate)
 
   @SingleIn(AppScope::class)
   @Provides
   @ExtraHeaderSettings
-  fun provideExtraHeaderSettings(delegate: Preferences): Settings {
-    return PreferencesSettings(delegate)
-  }
+  fun provideExtraHeaderSettings(delegate: Preferences): Settings = desktopTokenSettings(delegate)
 }
+
+private fun desktopTokenSettings(delegate: Preferences): Settings = desktopEncryptedSettings(
+  name = "tokens",
+  delegate = delegate,
+  keyPrefixes = listOf("accessToken_", "refreshToken_", "extraHeaders_"),
+)
