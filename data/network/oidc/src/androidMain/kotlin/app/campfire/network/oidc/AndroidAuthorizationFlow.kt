@@ -27,6 +27,15 @@ class AndroidAuthorizationFlow(
     val requestUrl = authApi.requestAuthorizationUrl(serverUrl, pkce, state, extraHeaders)
       .getOrElse { return Result.failure(it) }
 
+    val redirectUri = requestUrl.parameters["redirect_uri"]
+    if (!isOAuthRedirectUri(redirectUri.orEmpty())) {
+      return Result.failure(
+        OpenIdException.AuthFailure(
+          "The server returned an invalid redirect_uri; Campfire requires $OAUTH_REDIRECT_URI.",
+        ),
+      )
+    }
+
     // 2) Direct user DIRECTLY to the OpenID authorization page instead. Let them finish,
     //    capturing the re-direct to campfireaudiobooks://oauth.
     // 3) Then use that to exchange for access/refresh tokens.
@@ -36,25 +45,15 @@ class AndroidAuthorizationFlow(
     )
     val result = webFlow.startWebFlow(
       requestUrl = requestUrl,
-      redirectUri = requestUrl.parameters["redirect_uri"].orEmpty(),
+      redirectUri = redirectUri.orEmpty(),
     )
     return when (result) {
-      is WebAuthFlowResult.Success -> when (val error = getErrorResult<OpenIdAuthorization>(result.responseUrl)) {
-        null -> {
-          @Suppress("UNNECESSARY_NOT_NULL_ASSERTION")
-          val code = result.responseUrl!!.parameters["code"]
-          val returnedState = result.responseUrl.parameters["state"]
-
-          Result.success(
-            OpenIdAuthorization(
-              codeVerifier = pkce.codeVerifier,
-              code = code.orEmpty(),
-              state = returnedState.orEmpty(),
-            ),
-          )
-        }
-        else -> error
-      }
+      is WebAuthFlowResult.Success -> validateAuthorizationCallback(
+        responseUrl = result.responseUrl,
+        expectedState = state,
+        codeVerifier = pkce.codeVerifier,
+        redirectUri = redirectUri,
+      )
       WebAuthFlowResult.Cancelled -> Result.failure(OpenIdException.AuthCancelled())
     }
   }
