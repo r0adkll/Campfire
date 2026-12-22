@@ -6,6 +6,8 @@ package app.campfire.covers.impl
 import app.campfire.core.coroutines.DispatcherProvider
 import app.campfire.core.di.AppScope
 import app.campfire.core.model.LibraryItemId
+import app.campfire.core.util.isSafeFileNameSegment
+import app.campfire.core.util.requireSafeFileNameSegment
 import app.campfire.covers.api.OfflineCover
 import app.campfire.covers.api.OfflineCovers
 import dev.zacsweers.metro.ContributesBinding
@@ -41,7 +43,7 @@ class FileOfflineCovers(
 
   /** Keep [bytes] as [itemId]'s cover, replacing the one kept before. */
   suspend fun save(itemId: LibraryItemId, timestamp: Long?, bytes: ByteArray) = withCovers { covers ->
-    val file = Path(storage.directory(), fileName(itemId, timestamp))
+    val file = coverFile(itemId, timestamp)
     val partFile = Path("$file$PART_SUFFIX")
     SystemFileSystem.createDirectories(file.parent!!)
     SystemFileSystem.sink(partFile).buffered().use { it.write(bytes) }
@@ -56,6 +58,16 @@ class FileOfflineCovers(
   /** Remove [itemId]'s cover. */
   suspend fun delete(itemId: LibraryItemId) = withCovers { covers ->
     covers.remove(itemId)?.let { SystemFileSystem.delete(Path(it.path), mustExist = false) }
+  }
+
+  private fun coverFile(itemId: LibraryItemId, timestamp: Long?): Path {
+    val name = fileName(itemId, timestamp)
+    val dir = Path(storage.directory())
+    val file = Path(dir, name)
+    if (file.parent != dir || file.name != name) {
+      throw IllegalArgumentException("Cover file escaped its storage directory: $name")
+    }
+    return file
   }
 
   private suspend fun <T> withCovers(block: (MutableMap<LibraryItemId, OfflineCover>) -> T): T =
@@ -78,10 +90,14 @@ class FileOfflineCovers(
       }
       val itemId = name.substringBeforeLast('.')
       val timestamp = name.substringAfterLast('.').toLongOrNull()
-      val cover = OfflineCover(file.toString(), timestamp?.takeIf { it > 0 })
+      if (!isSafeFileNameSegment(itemId) || timestamp == null || timestamp < 0) {
+        SystemFileSystem.delete(file, mustExist = false)
+        return@forEach
+      }
+      val cover = OfflineCover(file.toString(), timestamp.takeIf { it > 0 })
       val existing = loaded.put(itemId, cover)
       // Only one should be left, but if a delete was cut short keep the newest
-      if (existing != null && (existing.timestamp ?: 0) > (timestamp ?: 0)) {
+      if (existing != null && (existing.timestamp ?: 0) > timestamp) {
         loaded[itemId] = existing
         SystemFileSystem.delete(file, mustExist = false)
       } else if (existing != null) {
@@ -92,6 +108,9 @@ class FileOfflineCovers(
   }
 }
 
-private fun fileName(itemId: LibraryItemId, timestamp: Long?) = "$itemId.${timestamp ?: 0}"
+private fun fileName(itemId: LibraryItemId, timestamp: Long?): String {
+  val safeId = requireSafeFileNameSegment(itemId, "item id")
+  return "$safeId.${timestamp ?: 0}"
+}
 
 private const val PART_SUFFIX = ".part"
