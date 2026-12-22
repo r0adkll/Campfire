@@ -51,6 +51,10 @@ data class SettingsUiState(
   val socketSyncEnabled: Boolean,
   /** Extra headers sent with every request to the server, e.g. for reverse-proxy auth. */
   val customHeaders: Map<String, String>,
+  /** The server's address on the home network, used instead of its sign-in address while it answers. */
+  val localServerUrl: String? = null,
+  /** The address the user signed in with, which the local address can't repeat. */
+  val serverUrl: String? = null,
   /** Set while the OS is blocking the local server for lack of the local network permission. */
   val localNetworkAccess: LocalNetworkAccess?,
   val homeServerSettings: HomeServerSettingsInfo,
@@ -260,6 +264,9 @@ sealed interface SettingsUiEvent : CircuitUiEvent {
     /** Adds or edits a header; [originalName] is the header being edited, if any. */
     data class SaveHeader(val originalName: String?, val name: String, val value: String) : ConnectionSettingEvent
     data class RemoveHeader(val name: String) : ConnectionSettingEvent
+
+    /** Sets the server's local address; null removes it. */
+    data class SaveLocalServerUrl(val url: String?) : ConnectionSettingEvent
     data object AllowLocalNetwork : ConnectionSettingEvent
     data object OpenAppSettings : ConnectionSettingEvent
   }

@@ -17,8 +17,10 @@ import app.campfire.network.asBearerTokens
 import app.campfire.network.cleanServerUrl
 import app.campfire.network.plugins.RedirectHeaderGuard
 import app.campfire.network.plugins.suspendingDefaultHeaders
+import app.campfire.network.reachability.LocalServerRoute
 import app.campfire.network.reachability.ReachabilityGate
 import app.campfire.network.reachability.WorkOffline
+import app.campfire.network.reachability.localServerRoutePlugin
 import app.campfire.network.reachability.probeServer
 import app.campfire.network.reachability.serverReachabilityPlugin
 import app.campfire.network.reachability.workOfflinePlugin
@@ -168,8 +170,9 @@ interface HttpClientModule {
   fun provideDownloadHttpClient(
     applicationInfo: ApplicationInfo,
     workOffline: WorkOffline,
+    localServerRoute: LocalServerRoute,
   ): HttpClient = HttpClient {
-    configureDownloadHttpClient(applicationInfo, workOffline)
+    configureDownloadHttpClient(applicationInfo, workOffline, localServerRoute)
   }
 
   @UserClient
@@ -181,8 +184,9 @@ interface HttpClientModule {
     accountManager: AccountManager,
     bearerAuthProvider: BearerAuthProvider,
     reachabilityGate: ReachabilityGate,
+    localServerRoute: LocalServerRoute,
   ): HttpClient = baseClient.config {
-    configureUserHttpClient(userSessionManager, accountManager, bearerAuthProvider, reachabilityGate)
+    configureUserHttpClient(userSessionManager, accountManager, bearerAuthProvider, reachabilityGate, localServerRoute)
   }
 
   @AudioPlayerClient
@@ -194,6 +198,7 @@ interface HttpClientModule {
     accountManager: AccountManager,
     bearerAuthProvider: BearerAuthProvider,
     workOffline: WorkOffline,
+    localServerRoute: LocalServerRoute,
   ): HttpClient = HttpClient {
     configureAudioPlayerClient(
       applicationInfo,
@@ -201,6 +206,7 @@ interface HttpClientModule {
       accountManager,
       bearerAuthProvider,
       workOffline,
+      localServerRoute,
     )
   }
 }
@@ -214,6 +220,7 @@ interface HttpClientModule {
 internal fun HttpClientConfig<*>.configureDownloadHttpClient(
   applicationInfo: ApplicationInfo,
   workOffline: WorkOffline,
+  localServerRoute: LocalServerRoute? = null,
 ) {
   install(workOfflinePlugin(workOffline))
 
@@ -227,17 +234,21 @@ internal fun HttpClientConfig<*>.configureDownloadHttpClient(
   defaultRequest {
     header(HttpHeaders.UserAgent, applicationInfo.userAgent)
   }
+
+  localServerRoute?.let { install(localServerRoutePlugin(it)) }
 }
 
 /**
  * Configures the [UserClient] on top of the [BaseClient]'s config: authenticated as the session
- * user, with server reachability tracking and websocket support for the socket connection.
+ * user, with server reachability tracking and websocket support for the socket connection. Requests
+ * for the user's server go to its local address while that answers.
  */
 internal fun HttpClientConfig<*>.configureUserHttpClient(
   userSessionManager: UserSessionManager,
   accountManager: AccountManager,
   bearerAuthProvider: BearerAuthProvider,
   reachabilityGate: ReachabilityGate,
+  localServerRoute: LocalServerRoute? = null,
 ) {
   install(serverReachabilityPlugin(reachabilityGate))
 
@@ -245,7 +256,11 @@ internal fun HttpClientConfig<*>.configureUserHttpClient(
     pingIntervalMillis = 20_000
   }
 
-  installUserAuth(bearerAuthProvider, userSessionManager)
+  // Inside the reachability gate, which judges the sign-in address, and outside auth, which only
+  // answers a 401 from the host it sent the request to
+  localServerRoute?.let { install(localServerRoutePlugin(it)) }
+
+  installUserAuth(bearerAuthProvider, userSessionManager, localServerRoute)
   installUserExtraHeaders(userSessionManager, accountManager)
 }
 
@@ -263,6 +278,7 @@ internal fun HttpClientConfig<*>.configureAudioPlayerClient(
   accountManager: AccountManager,
   bearerAuthProvider: BearerAuthProvider,
   workOffline: WorkOffline,
+  localServerRoute: LocalServerRoute? = null,
 ) {
   install(workOfflinePlugin(workOffline))
 
@@ -286,7 +302,10 @@ internal fun HttpClientConfig<*>.configureAudioPlayerClient(
     header(HttpHeaders.UserAgent, applicationInfo.userAgent)
   }
 
-  installUserAuth(bearerAuthProvider, userSessionManager)
+  // Outside auth, which only answers a 401 from the host it sent the request to
+  localServerRoute?.let { install(localServerRoutePlugin(it)) }
+
+  installUserAuth(bearerAuthProvider, userSessionManager, localServerRoute)
   installUserExtraHeaders(userSessionManager, accountManager)
 }
 
@@ -318,12 +337,13 @@ internal fun HttpClientConfig<*>.installUserExtraHeaders(
 internal fun HttpClientConfig<*>.installUserAuth(
   provider: BearerAuthProvider,
   userSessionManager: UserSessionManager,
+  localServerRoute: LocalServerRoute? = null,
 ) {
   install(Auth) {
     providers += provider
     reAuthorizeOnResponse { response ->
       response.status == HttpStatusCode.Unauthorized &&
-        userSessionManager.isUserServerUrl(response.request.url)
+        userSessionManager.isUserServerUrl(response.request.url, localServerRoute)
     }
   }
 }
@@ -331,11 +351,12 @@ internal fun HttpClientConfig<*>.installUserAuth(
 /**
  * Whether [url] points at the session user's server. User credentials (the bearer token and the
  * account's extra headers) only ever go there: the user client also loads images from other
- * hosts, like book info provider covers and podcast feed artwork.
+ * hosts, like book info provider covers and podcast feed artwork. With [localServerRoute], the
+ * local address requests are currently routed to counts too: a 401 from there must refresh the token.
  */
-internal fun UserSessionManager.isUserServerUrl(url: Url): Boolean {
-  val serverUrl = current.user?.serverUrl ?: return false
-  return url.isOnServer(serverUrl)
+internal fun UserSessionManager.isUserServerUrl(url: Url, localServerRoute: LocalServerRoute? = null): Boolean {
+  val user = current.user ?: return false
+  return url.isOnServer(user.serverUrl) || localServerRoute?.isActiveLocalAddress(user.id, url) == true
 }
 
 /**
