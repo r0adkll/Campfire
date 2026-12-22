@@ -7,7 +7,7 @@ import app.campfire.home.ui.libraryItem
 import app.campfire.home.ui.media
 import app.campfire.reader.EbookFilesFixture.Companion.ITEM
 import assertk.assertThat
-import assertk.assertions.containsExactly
+import assertk.assertions.containsOnly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
@@ -110,7 +110,7 @@ class EbookFilesTest {
     val files = fixture.files()
 
     assertThat(files.downloadedFile(ITEM)).isEqualTo(valid)
-    assertThat(files.downloadedFiles().keys).containsExactly(ITEM, "other_id-2")
+    assertThat(files.downloadedFiles().keys).containsOnly(ITEM, "other_id-2")
   }
 
   @Test
