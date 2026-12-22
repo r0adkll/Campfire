@@ -110,6 +110,7 @@ class EbookFilesTest {
     val files = fixture.files()
 
     assertThat(files.downloadedFile(ITEM)).isEqualTo(valid)
+    assertThat(files.downloadedFiles()[ITEM]).isEqualTo(valid)
     assertThat(files.downloadedFiles().keys).containsOnly(ITEM, "other_id-2")
   }
 

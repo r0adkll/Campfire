@@ -149,7 +149,7 @@ class EbookFiles(
     val dir = Path(directory)
     if (!SystemFileSystem.exists(dir)) return emptyList()
     return SystemFileSystem.list(dir).filter { file ->
-      file.parent == dir && isEbookFileName(file.name, itemId)
+      file.parent == dir && isEbookFileName(file.name, itemId, allowPart = true)
     }
   }
 
@@ -180,9 +180,13 @@ private fun fileName(itemId: LibraryItemId, format: String): String {
   return "$safeId.$safeFormat"
 }
 
-/** Matches `<itemId>.<format>` with an optional `.part` suffix, with both parts safe segments. */
-private fun isEbookFileName(name: String, itemId: String? = null): Boolean {
-  val base = name.removeSuffix(".part")
+/** Matches `<itemId>.<format>`, optionally with a `.part` suffix when [allowPart] is true. */
+private fun isEbookFileName(
+  name: String,
+  itemId: String? = null,
+  allowPart: Boolean = false,
+): Boolean {
+  val base = if (allowPart) name.removeSuffix(".part") else name
   val separator = base.indexOf('.')
   if (separator <= 0) return false
   val nameItemId = base.substring(0, separator)
