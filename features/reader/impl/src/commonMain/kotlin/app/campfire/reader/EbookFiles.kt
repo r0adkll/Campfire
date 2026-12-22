@@ -12,6 +12,8 @@ import app.campfire.core.model.LibraryItemId
 import app.campfire.core.session.UserSession
 import app.campfire.core.session.requireServerUrl
 import app.campfire.core.session.requiredUserId
+import app.campfire.core.util.isSafeFileNameSegment
+import app.campfire.core.util.requireSafeFileNameSegment
 import app.campfire.network.di.DownloadClient
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -50,11 +52,11 @@ class EbookFiles(
 
   /** Where [itemId]'s ebook is kept once downloaded. */
   fun downloaded(itemId: LibraryItemId, format: String): Path =
-    Path(storage.downloadDirectory(), fileName(itemId, format))
+    ebookFileIn(storage.downloadDirectory(), itemId, format)
 
   /** Where [itemId]'s ebook is kept once opened, but not downloaded. */
   fun cached(itemId: LibraryItemId, format: String): Path =
-    Path(storage.cacheDirectory(), fileName(itemId, format))
+    ebookFileIn(storage.cacheDirectory(), itemId, format)
 
   /** [itemId]'s whole downloaded ebook, whatever its format, or null. */
   fun downloadedFile(itemId: LibraryItemId): Path? = filesIn(storage.downloadDirectory(), itemId)
@@ -65,7 +67,7 @@ class EbookFiles(
     val dir = Path(storage.downloadDirectory())
     if (!SystemFileSystem.exists(dir)) return emptyMap()
     return SystemFileSystem.list(dir)
-      .filter { !it.name.endsWith(".part") && it.hasContent() }
+      .filter { it.parent == dir && isEbookFileName(it.name) && it.hasContent() }
       .associateBy { it.name.substringBefore('.') }
   }
 
@@ -82,10 +84,12 @@ class EbookFiles(
     file: Path,
     onProgress: (bytes: Long, total: Long) -> Unit = { _, _ -> },
   ) = withContext(dispatcherProvider.io) {
+    val safeId = requireSafeFileNameSegment(itemId, "item id")
+    val parent = requireContainedInStorage(file)
     val userId = userSession.requiredUserId
     val serverUrl = userSession.requireServerUrl
-    val url = "${serverUrl.trimEnd('/')}/api/items/$itemId/ebook"
-    SystemFileSystem.createDirectories(file.parent!!)
+    val url = "${serverUrl.trimEnd('/')}/api/items/$safeId/ebook"
+    SystemFileSystem.createDirectories(parent)
     val partFile = Path("$file.part")
 
     val token = accountManager.getToken(userId)?.accessToken
@@ -141,13 +145,55 @@ class EbookFiles(
   }
 
   private fun filesIn(directory: String, itemId: LibraryItemId): List<Path> {
+    if (!isSafeFileNameSegment(itemId)) return emptyList()
     val dir = Path(directory)
     if (!SystemFileSystem.exists(dir)) return emptyList()
-    return SystemFileSystem.list(dir).filter { it.name.startsWith("$itemId.") }
+    return SystemFileSystem.list(dir).filter { file ->
+      file.parent == dir && isEbookFileName(file.name, itemId, allowPart = true)
+    }
+  }
+
+  /** Requires [file] to be a direct child of one of the ebook storage directories. */
+  private fun requireContainedInStorage(file: Path): Path {
+    val parent = file.parent
+    val allowed = listOf(Path(storage.cacheDirectory()), Path(storage.downloadDirectory()))
+    require(parent != null && allowed.any { parent == it }) {
+      "Ebook file must be inside the cache or download directory: $file"
+    }
+    return parent
   }
 }
 
-private fun fileName(itemId: LibraryItemId, format: String) = "$itemId.$format"
+private fun ebookFileIn(directory: String, itemId: LibraryItemId, format: String): Path {
+  val name = fileName(itemId, format)
+  val dir = Path(directory)
+  val file = Path(dir, name)
+  if (file.parent != dir || file.name != name) {
+    throw IllegalArgumentException("Ebook file escaped its storage directory: $name")
+  }
+  return file
+}
+
+private fun fileName(itemId: LibraryItemId, format: String): String {
+  val safeId = requireSafeFileNameSegment(itemId, "item id")
+  val safeFormat = requireSafeFileNameSegment(format, "format")
+  return "$safeId.$safeFormat"
+}
+
+/** Matches `<itemId>.<format>`, optionally with a `.part` suffix when [allowPart] is true. */
+private fun isEbookFileName(
+  name: String,
+  itemId: String? = null,
+  allowPart: Boolean = false,
+): Boolean {
+  val base = if (allowPart) name.removeSuffix(".part") else name
+  val separator = base.indexOf('.')
+  if (separator <= 0) return false
+  val nameItemId = base.substring(0, separator)
+  return (itemId == null || nameItemId == itemId) &&
+    isSafeFileNameSegment(nameItemId) &&
+    isSafeFileNameSegment(base.substring(separator + 1))
+}
 
 internal fun Path.size(): Long = SystemFileSystem.metadataOrNull(this)?.size ?: 0L
 
