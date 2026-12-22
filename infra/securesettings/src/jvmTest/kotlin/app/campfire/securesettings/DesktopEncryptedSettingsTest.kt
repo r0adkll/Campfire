@@ -37,9 +37,9 @@ class DesktopEncryptedSettingsTest {
     assertThat(sealed.getStringOrNull("extraHeaders_1")).isEqualTo("Authorization:|:Bearer abc;|;X-Key:|:123")
     assertThat(delegate.get("windowSize")).isEqualTo("1200x800")
 
-    assertThat(delegate.get("accessToken_1").contains("secret-access-token")).isFalse()
-    assertThat(delegate.get("refreshToken_1").contains("secret-refresh-token")).isFalse()
-    assertThat(delegate.get("extraHeaders_1").contains("Bearer abc")).isFalse()
+    assertThat(delegate.get("accessToken_1").orEmpty().contains("secret-access-token")).isFalse()
+    assertThat(delegate.get("refreshToken_1").orEmpty().contains("secret-refresh-token")).isFalse()
+    assertThat(delegate.get("extraHeaders_1").orEmpty().contains("Bearer abc")).isFalse()
   }
 
   @Test
@@ -65,7 +65,7 @@ class DesktopEncryptedSettingsTest {
     sealed.putBoolean("hardcoverTokenInvalid_1", true)
     sealed.putInt("count", 42)
 
-    assertThat(delegate.get("accessToken_1").contains("brand-new-token")).isFalse()
+    assertThat(delegate.get("accessToken_1").orEmpty().contains("brand-new-token")).isFalse()
     assertThat(sealed.getStringOrNull("accessToken_1")).isEqualTo("brand-new-token")
     assertThat(sealed.getBooleanOrNull("hardcoverTokenInvalid_1")).isEqualTo(true)
     assertThat(sealed.getIntOrNull("count")).isEqualTo(42)
@@ -119,7 +119,7 @@ private class InMemoryPreferences : AbstractPreferences(null, "") {
 
   override fun childrenNamesSpi(): Array<String> = children.keys.toTypedArray()
 
-  override fun getChildSpi(name: String): InMemoryPreferences =
+  override fun childSpi(name: String): AbstractPreferences =
     children.getOrPut(name) { InMemoryPreferences() }
 
   override fun removeNodeSpi() {
