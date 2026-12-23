@@ -81,6 +81,21 @@ class FileBarkTest {
   }
 
   @Test
+  fun `skips lines below the minimum priority without building them`() = runBlocking {
+    val bark = fileBark()
+    var built = false
+    bark.log(LogPriority.VERBOSE, "Store", null) {
+      built = true
+      "huge cache dump"
+    }
+    bark.line("kept")
+    bark.shutdown()
+
+    assertThat(built).isFalse()
+    assertThat(logFile.readLines()).containsExactly("2026-12-23T03:14:15.926-08:00 D [worker] Tag: kept")
+  }
+
+  @Test
   fun `appends to the file a previous process left behind`() = runBlocking {
     logFile.writeText("from before\n")
     val bark = fileBark()
