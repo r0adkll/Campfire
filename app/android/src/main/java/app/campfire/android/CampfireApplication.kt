@@ -4,6 +4,9 @@
 package app.campfire.android
 
 import android.app.Application
+import android.os.Build
+import android.os.Process
+import android.util.Log
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.tooling.ComposeStackTraceMode
 import app.campfire.android.di.AndroidAppComponent
@@ -11,10 +14,13 @@ import app.campfire.android.logging.AndroidBark
 import app.campfire.core.di.ComponentHolder
 import app.campfire.core.logging.Heartwood
 import app.campfire.core.logging.LogRedaction
+import app.campfire.logging.FileBark
+import app.campfire.logging.installCrashDrain
 import app.campfire.tracing.DiTraceSections
 import app.campfire.tracing.Trace
 import app.campfire.tracing.trace
 import dev.zacsweers.metro.createGraphFactory
+import kotlinx.io.files.Path
 
 class CampfireApplication : Application() {
 
@@ -24,6 +30,9 @@ class CampfireApplication : Application() {
       // Local logcat only — keep raw URLs readable for development.
       LogRedaction.enabled = false
       Heartwood.grow(AndroidBark())
+      // A log of our own that other apps' logcat floods can't evict. Registered before the
+      // graph is built so startup lines land in it too.
+      Heartwood.grow(createFileBark())
     }
 
     // Create application component
@@ -39,4 +48,17 @@ class CampfireApplication : Application() {
     // Enable more useful compose stack traces in crashes
     Composer.setDiagnosticStackTraceMode(ComposeStackTraceMode.Auto)
   }
+
+  private fun createFileBark(): FileBark = FileBark(
+    directory = Path(filesDir.path, "logs"),
+    header = buildString {
+      append("Campfire ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.FLAVOR}")
+      BuildConfig.COMMIT_SHA.takeIf { it.isNotEmpty() }?.let { append(", ").append(it.take(10)) }
+      append(") · ${Build.MANUFACTURER} ${Build.MODEL}")
+      append(" · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+      append(" · pid ${Process.myPid()}")
+    },
+    // Through android.util.Log, not Heartwood: the file is the thing that's failing.
+    onWriteError = { Log.w("FileBark", "Writing the log file failed; retrying on the next line", it) },
+  ).also { it.installCrashDrain() }
 }
