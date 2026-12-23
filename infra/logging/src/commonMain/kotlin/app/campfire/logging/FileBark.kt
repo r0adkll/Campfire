@@ -35,6 +35,8 @@ import kotlinx.io.files.SystemFileSystem
  * appends it and flushes whenever the queue runs dry. When the queue is full the line is
  * dropped and counted, and the writer records how many were lost. The file rolls over at
  * [maxFileBytes] into `campfire.log.1` … `campfire.log.N` ([maxArchives]), oldest deleted.
+ * Lines below [minPriority] are skipped: VERBOSE carries Store cache dumps that can run to tens
+ * of kilobytes a line and would roll a night of logs away in under half an hour.
  *
  * Writing never throws: a failed write (e.g. storage full) drops that line, reports the first
  * failure to [onWriteError], and the next line tries again from a freshly opened file.
@@ -45,6 +47,7 @@ class FileBark(
   header: String? = null,
   private val maxFileBytes: Long = DEFAULT_MAX_FILE_BYTES,
   private val maxArchives: Int = DEFAULT_MAX_ARCHIVES,
+  private val minPriority: LogPriority = DEFAULT_MIN_PRIORITY,
   queueCapacity: Int = DEFAULT_QUEUE_CAPACITY,
   private val clock: Clock = Clock.System,
   private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
@@ -81,6 +84,7 @@ class FileBark(
   }
 
   override fun log(priority: LogPriority, tag: String?, extras: Extras?, message: () -> String) {
+    if (priority.priority < minPriority.priority) return
     try {
       val line = formatLine(clock.now(), timeZone(), priority, threadName(), tag, extras, message())
       if (queue.trySend(line).isFailure) dropped.incrementAndFetch()
@@ -203,6 +207,7 @@ class FileBark(
     const val DEFAULT_MAX_FILE_BYTES = 5L * 1024 * 1024
     const val DEFAULT_MAX_ARCHIVES = 2
     const val DEFAULT_QUEUE_CAPACITY = 10_000
+    val DEFAULT_MIN_PRIORITY = LogPriority.DEBUG
     private const val TAG = "FileBark"
   }
 }
