@@ -223,6 +223,7 @@ aboutLibraries {
 dependencies {
   implementation(projects.app.common)
   implementation(projects.common.screens)
+  implementation(projects.infra.logging)
 
   // Proprietary integrations are wired per flavor so the foss flavor ships without them.
 
