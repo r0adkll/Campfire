@@ -37,8 +37,8 @@ import kotlinx.coroutines.flow.update
  * via [runWhenDecoded], until a decoded output is playing.
  *
  * Offloaded playback can also get stuck flipping between playing and buffering at one position
- * (see [OffloadStallDetector]). That's broken with the same flush, and if it comes back soon after,
- * offload is given up until another book is played.
+ * (see [OffloadStallDetector]). The same flush is tried first, but it doesn't always clear it, so if
+ * the loop comes back soon after, offload is given up until another book is played.
  */
 @OptIn(UnstableApi::class)
 internal class AudioOffloadController(
@@ -103,7 +103,9 @@ internal class AudioOffloadController(
           audioTrack = audioTrackConfig
           offloaded = audioTrackConfig.offload
           _diagnostics.update { it.copy(offloaded = audioTrackConfig.offload) }
-          bark { "Audio track initialized (offload=${audioTrackConfig.offload})" }
+          bark {
+            "Audio track initialized (offload=${audioTrackConfig.offload}, speed=${exoPlayer.playbackParameters.speed})"
+          }
           if (!audioTrackConfig.offload) {
             pendingUntilDecoded?.let { block ->
               pendingUntilDecoded = null
@@ -176,12 +178,16 @@ internal class AudioOffloadController(
     when (stallDetector.onBuffering(exoPlayer.currentPosition, SystemClock.elapsedRealtime())) {
       OffloadStallDetector.Action.None -> Unit
       OffloadStallDetector.Action.Flush -> {
-        bark(LogPriority.WARN) { "Offloaded playback stuck at ${exoPlayer.currentPosition}ms; flushing" }
+        bark(LogPriority.WARN) {
+          "Offloaded playback stuck at ${exoPlayer.currentPosition}ms (speed=${exoPlayer.playbackParameters.speed}); " +
+            "flushing"
+        }
         exoPlayer.seekTo(exoPlayer.currentMediaItemIndex, exoPlayer.currentPosition)
       }
       OffloadStallDetector.Action.StopOffloading -> {
         bark(LogPriority.WARN) {
-          "Offloaded playback stuck again at ${exoPlayer.currentPosition}ms; decoding this book instead"
+          "Offloaded playback stuck again at ${exoPlayer.currentPosition}ms " +
+            "(speed=${exoPlayer.playbackParameters.speed}); decoding this book instead"
         }
         stalledBook = true
         // Leaving offload flushes the pipeline itself

@@ -11,7 +11,7 @@ import kotlin.math.abs
  *
  * On some devices (a Pixel 9 at speeds other than 1x) the audio hardware and the player disagree
  * about the position of offloaded audio, and the player can stop feeding the hardware while
- * believing it's buffered. A flush, a seek to where playback already is, gets it going again. If
+ * believing it's buffered. A flush, a seek to where playback already is, can get it going again. If
  * that doesn't hold, offload is given up for the rest of the book.
  *
  * Feed it each time the player starts buffering while it means to play offloaded audio.
