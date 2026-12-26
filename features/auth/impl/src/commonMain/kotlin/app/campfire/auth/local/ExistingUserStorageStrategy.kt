@@ -10,6 +10,7 @@ import app.campfire.core.di.AppScope
 import app.campfire.data.mapping.asDbModel
 import app.campfire.network.models.ServerSettings
 import app.campfire.network.models.User
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.withContext
@@ -82,9 +83,18 @@ class ExistingUserStorageStrategy(
         itemTagsAccessible = user.itemTagsAccessible ?: emptyList(),
       )
 
-      // Insert User MediaProgress
+      // Insert User MediaProgress. Signing in again mustn't cost the listening this device hasn't
+      // uploaded yet (it was signed out mid-playback, say), so a stored row that is fresher than
+      // the server's stays, the same last-write-wins rule every other progress write applies.
+      val storedProgress = db.mediaProgressQueries.selectForUser(user.id)
+        .awaitAsList()
+        .associateBy { it.libraryItemId to it.episodeId }
       user.mediaProgress.forEach { progress ->
-        db.mediaProgressQueries.insert(progress.asDbModel())
+        val incoming = progress.asDbModel()
+        val stored = storedProgress[incoming.libraryItemId to incoming.episodeId]
+        if (stored == null || stored.lastUpdate <= incoming.lastUpdate) {
+          db.mediaProgressQueries.insert(incoming)
+        }
       }
 
       // Insert User Bookmarks

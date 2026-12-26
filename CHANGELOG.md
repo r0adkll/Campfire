@@ -38,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [Desktop] Marking the book you're listening to as finished stopping playback instead of moving on to the next book in your queue
 - The player showing stale playback state after playback stopped
 - [iOS] Servers using plain HTTP with a host name failing to connect
+- [iOS] Being signed out after about an hour of listening with the phone locked
+- Listening progress the server hadn't received yet being lost after signing back in
+- Being signed out when an access proxy or firewall in front of the server rejects a request
 - [iOS] Opening the app stopping audio playing in other apps
 - [iOS] Crash when a book reached its next audio file while the phone was locked
 - A podcast's playback history in the player showing, jumping to, and clearing every episode's events instead of the playing episode's
