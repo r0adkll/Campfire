@@ -158,4 +158,77 @@ class UserClientSessionTest {
     assertThat(accountManager.tokens[testUser.id]).isEqualTo(AbsToken("access-new", "refresh-new"))
     assertThat(accountManager.tokens[otherUser.id]).isNull()
   }
+
+  @Test
+  fun refreshRejectedBySomethingInFrontOfTheServerKeepsTheUserSignedIn() = runTest {
+    val accountManager = FakeAccountManager().apply {
+      tokens[testUser.id] = AbsToken("access-old", "refresh-old")
+    }
+    val sessionManager = FakeUserSessionManager(UserSession.LoggedIn(testUser))
+    val engine = MockEngine { request ->
+      when (request.url.encodedPath) {
+        "/api/me" -> respond("""{"error":"Unauthorized"}""", HttpStatusCode.Unauthorized, jsonHeaders)
+        // An access proxy or firewall challenge, not the server's verdict on the refresh token.
+        "/auth/refresh" -> respond("<html>Forbidden</html>", HttpStatusCode.Forbidden)
+        else -> error("Unexpected request: ${request.url}")
+      }
+    }
+
+    client(engine, accountManager, sessionManager).get("https://abs.example.com/api/me")
+
+    assertThat(accountManager.invalidatedUser).isNull()
+    assertThat(accountManager.tokens[testUser.id]).isEqualTo(AbsToken("access-old", "refresh-old"))
+  }
+
+  @Test
+  fun refreshedTokensThatCannotBeStoredKeepTheUserSignedIn() = runTest {
+    val accountManager = FakeAccountManager().apply {
+      tokens[testUser.id] = AbsToken("access-1", "refresh-1")
+    }
+    val sessionManager = FakeUserSessionManager(UserSession.LoggedIn(testUser))
+    // The server only accepts the newest pair, and each refresh token works once.
+    var current = 1
+    var accessExpired = false
+    val engine = MockEngine { request ->
+      when (request.url.encodedPath) {
+        "/api/me" -> if (!accessExpired && request.headers[HttpHeaders.Authorization] == "Bearer access-$current") {
+          respond("{}", HttpStatusCode.OK, jsonHeaders)
+        } else {
+          respond("""{"error":"Unauthorized"}""", HttpStatusCode.Unauthorized, jsonHeaders)
+        }
+        "/auth/refresh" -> if (request.headers["x-refresh-token"] == "refresh-$current") {
+          current++
+          accessExpired = false
+          respond(
+            """{"user":{"accessToken":"access-$current","refreshToken":"refresh-$current"}}""",
+            HttpStatusCode.OK,
+            jsonHeaders,
+          )
+        } else {
+          respond("""{"error":"Invalid refresh token"}""", HttpStatusCode.Unauthorized, jsonHeaders)
+        }
+        else -> error("Unexpected request: ${request.url}")
+      }
+    }
+    val client = client(engine, accountManager, sessionManager)
+    assertThat(client.get("https://abs.example.com/api/me").status).isEqualTo(HttpStatusCode.OK)
+
+    // The device locks: the first token expires and its replacement can't be stored.
+    accountManager.storageFailure = IllegalStateException("Keychain error -25308")
+    accessExpired = true
+    val whileLocked = client.get("https://abs.example.com/api/me")
+    // Then that one expires too, with only the copy in memory to refresh from.
+    accessExpired = true
+    val stillLocked = client.get("https://abs.example.com/api/me")
+
+    assertThat(whileLocked.status).isEqualTo(HttpStatusCode.OK)
+    assertThat(stillLocked.status).isEqualTo(HttpStatusCode.OK)
+    assertThat(accountManager.invalidatedUser).isNull()
+
+    // Unlocked again, the next refresh stores the pair.
+    accountManager.storageFailure = null
+    accessExpired = true
+    assertThat(client.get("https://abs.example.com/api/me").status).isEqualTo(HttpStatusCode.OK)
+    assertThat(accountManager.tokens[testUser.id]).isEqualTo(AbsToken("access-4", "refresh-4"))
+  }
 }
