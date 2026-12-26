@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [Android] Playback history missing pauses made outside the app, such as from the notification, headphones, car or a Cast device
 - [Android] Tapping the player widget on Alpha builds sometimes opening the store version of Campfire, or nothing at all
 - The open source licenses screen missing libraries Campfire ships, and listing ones it no longer uses on desktop and iOS
+- E-books whose download was interrupted showing as downloaded after restarting the app
 
 ### Other Notes & Contributions
 

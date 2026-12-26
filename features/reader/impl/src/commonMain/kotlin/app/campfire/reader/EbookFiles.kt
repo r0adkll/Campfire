@@ -58,14 +58,14 @@ class EbookFiles(
 
   /** [itemId]'s whole downloaded ebook, whatever its format, or null. */
   fun downloadedFile(itemId: LibraryItemId): Path? = filesIn(storage.downloadDirectory(), itemId)
-    .firstOrNull { it.hasContent() }
+    .firstOrNull { it.isWhole() }
 
-  /** Every whole downloaded ebook, by item; a `.part` file is one cut short. */
+  /** Every whole downloaded ebook, by item. */
   fun downloadedFiles(): Map<LibraryItemId, Path> {
     val dir = Path(storage.downloadDirectory())
     if (!SystemFileSystem.exists(dir)) return emptyMap()
     return SystemFileSystem.list(dir)
-      .filter { !it.name.endsWith(".part") && it.hasContent() }
+      .filter { it.isWhole() }
       .associateBy { it.name.substringBefore('.') }
   }
 
@@ -148,6 +148,9 @@ class EbookFiles(
 }
 
 private fun fileName(itemId: LibraryItemId, format: String) = "$itemId.$format"
+
+/** Whether this is a finished download; a `.part` file is one cut short. */
+private fun Path.isWhole(): Boolean = !name.endsWith(".part") && hasContent()
 
 internal fun Path.size(): Long = SystemFileSystem.metadataOrNull(this)?.size ?: 0L
 
