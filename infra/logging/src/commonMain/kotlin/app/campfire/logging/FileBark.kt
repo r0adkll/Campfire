@@ -10,6 +10,8 @@ import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineDispatcher
@@ -22,21 +24,24 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import kotlinx.io.Buffer
 import kotlinx.io.Sink
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.writeString
 
 /**
  * A [Heartwood.Bark] that appends every log line to `campfire.log` in [directory], so logs
  * survive the logcat ring buffer being flooded by other apps.
  *
- * Callers only format their line and hand it to a bounded queue; a single writer coroutine
- * appends it and flushes whenever the queue runs dry. When the queue is full the line is
- * dropped and counted, and the writer records how many were lost. The file rolls over at
- * [maxFileBytes] into `campfire.log.1` … `campfire.log.N` ([maxArchives]), oldest deleted.
- * Lines below [minPriority] are skipped: VERBOSE carries Store cache dumps that can run to tens
- * of kilobytes a line and would roll a night of logs away in under half an hour.
+ * Callers only evaluate their message, note the time and thread, and hand both to a bounded queue;
+ * a single writer coroutine formats and appends the line, and flushes whenever the queue runs dry.
+ * When the queue is full the line is dropped and counted, and the writer records how many were
+ * lost. The file rolls over at [maxFileBytes] into `campfire.log.1` … `campfire.log.N`
+ * ([maxArchives]), oldest deleted. Lines below [minPriority] are skipped: VERBOSE carries Store
+ * cache dumps that can run to tens of kilobytes a line and would roll a night of logs away in
+ * under half an hour.
  *
  * Writing never throws: a failed write (e.g. storage full) drops that line, reports the first
  * failure to [onWriteError], and the next line tries again from a freshly opened file.
@@ -56,7 +61,8 @@ class FileBark(
   dispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
 ) : Heartwood.Bark {
 
-  private val queue = Channel<String>(queueCapacity)
+  private val currentFile = Path(directory, FILE_NAME)
+  private val queue = Channel<Entry>(queueCapacity)
   private val dropped = AtomicInt(0)
 
   // Guards everything below: the writer coroutine and drainBlocking() both write under it.
@@ -64,17 +70,24 @@ class FileBark(
   private var sink: Sink? = null
   private var size = 0L
   private var errorReported = false
+  private var pendingHeader = header
+  private val lineBuffer = Buffer()
+  private var cachedZone: TimeZone? = null
+  private var zoneReadAt = Instant.DISTANT_PAST
 
   private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
   private val writer: Job
 
   init {
-    if (header != null) queue.trySend("=== $header ===\n")
     writer = scope.launch {
-      for (line in queue) {
+      synchronized(lock) {
+        writeHeaderLocked()
+        flushLocked()
+      }
+      for (entry in queue) {
         synchronized(lock) {
-          writeLocked(line)
+          writeLocked(entry)
           drainLocked()
           flushLocked()
         }
@@ -86,8 +99,9 @@ class FileBark(
   override fun log(priority: LogPriority, tag: String?, extras: Extras?, message: () -> String) {
     if (priority.priority < minPriority.priority) return
     try {
-      val line = formatLine(clock.now(), timeZone(), priority, threadName(), tag, extras, message())
-      if (queue.trySend(line).isFailure) dropped.incrementAndFetch()
+      // Extras are copied because the writer reads them later, on another thread.
+      val entry = Entry(clock.now(), priority, threadName(), tag, extras?.toMap(), message())
+      if (queue.trySend(entry).isFailure) dropped.incrementAndFetch()
     } catch (_: Exception) {
       // A log call must never take its caller down.
     }
@@ -99,6 +113,7 @@ class FileBark(
    */
   fun drainBlocking() {
     synchronized(lock) {
+      writeHeaderLocked()
       drainLocked()
       flushLocked()
     }
@@ -113,53 +128,74 @@ class FileBark(
 
   private fun drainLocked() {
     while (true) {
-      val line = queue.tryReceive().getOrNull() ?: break
-      writeLocked(line)
+      val entry = queue.tryReceive().getOrNull() ?: break
+      writeLocked(entry)
     }
   }
 
-  private fun writeLocked(line: String) {
+  private fun writeHeaderLocked() {
+    val header = pendingHeader ?: return
+    pendingHeader = null
+    appendLocked { "=== $header ===\n" }
+  }
+
+  private fun writeLocked(entry: Entry) {
     val lost = dropped.exchange(0)
     if (lost > 0) {
-      appendLocked(
-        formatLine(
-          clock.now(),
-          timeZone(),
-          LogPriority.WARN,
-          threadName(),
-          TAG,
-          null,
-          "$lost log line(s) dropped: the write queue was full",
-        ),
-      )
+      appendLocked {
+        Entry(
+          instant = clock.now(),
+          priority = LogPriority.WARN,
+          thread = threadName(),
+          tag = TAG,
+          extras = null,
+          message = "$lost log line(s) dropped: the write queue was full",
+        ).format()
+      }
     }
-    appendLocked(line)
+    appendLocked { entry.format() }
   }
 
-  private fun appendLocked(text: String) {
+  private fun Entry.format() = formatLine(instant, zoneLocked(instant), priority, thread, tag, extras, message)
+
+  /**
+   * The system zone, re-read once a line is [ZONE_REFRESH] past the last read (or before it, if
+   * the clock was set back). Every line prints its offset, so a briefly stale zone still gives
+   * the right instant.
+   */
+  private fun zoneLocked(instant: Instant): TimeZone {
+    val cached = cachedZone
+    if (cached != null && instant >= zoneReadAt && instant - zoneReadAt < ZONE_REFRESH) return cached
+    return timeZone().also {
+      cachedZone = it
+      zoneReadAt = instant
+    }
+  }
+
+  private inline fun appendLocked(text: () -> String) {
     try {
-      val bytes = text.encodeToByteArray()
-      val out = sinkForLocked(bytes.size)
-      out.write(bytes)
-      size += bytes.size
+      lineBuffer.writeString(text())
+      val bytes = lineBuffer.size
+      sinkForLocked(bytes).write(lineBuffer, bytes)
+      size += bytes
     } catch (e: Exception) {
+      lineBuffer.clear()
       failLocked(e)
     }
   }
 
-  private fun sinkForLocked(incoming: Int): Sink {
-    val current = Path(directory, FILE_NAME)
+  private fun sinkForLocked(incoming: Long): Sink {
     if (sink == null) {
       SystemFileSystem.createDirectories(directory)
-      size = SystemFileSystem.metadataOrNull(current)?.size ?: 0L
+      size = SystemFileSystem.metadataOrNull(currentFile)?.size ?: 0L
     }
     if (size > 0 && size + incoming > maxFileBytes) {
-      rotateLocked(current)
+      rotateLocked()
     }
-    return sink ?: SystemFileSystem.sink(current, append = true).buffered().also { sink = it }
+    return sink ?: SystemFileSystem.sink(currentFile, append = true).buffered().also { sink = it }
   }
 
-  private fun rotateLocked(current: Path) {
+  private fun rotateLocked() {
     closeSinkLocked()
     SystemFileSystem.delete(archive(maxArchives), mustExist = false)
     for (index in maxArchives - 1 downTo 1) {
@@ -167,9 +203,9 @@ class FileBark(
       if (SystemFileSystem.exists(from)) SystemFileSystem.atomicMove(from, archive(index + 1))
     }
     if (maxArchives > 0) {
-      SystemFileSystem.atomicMove(current, archive(1))
+      SystemFileSystem.atomicMove(currentFile, archive(1))
     } else {
-      SystemFileSystem.delete(current, mustExist = false)
+      SystemFileSystem.delete(currentFile, mustExist = false)
     }
     size = 0L
   }
@@ -202,6 +238,16 @@ class FileBark(
     }
   }
 
+  /** What has to be captured on the logging thread; the writer turns it into text. */
+  private class Entry(
+    val instant: Instant,
+    val priority: LogPriority,
+    val thread: String,
+    val tag: String?,
+    val extras: Extras?,
+    val message: String,
+  )
+
   companion object {
     const val FILE_NAME = "campfire.log"
     const val DEFAULT_MAX_FILE_BYTES = 5L * 1024 * 1024
@@ -209,5 +255,6 @@ class FileBark(
     const val DEFAULT_QUEUE_CAPACITY = 10_000
     val DEFAULT_MIN_PRIORITY = LogPriority.DEBUG
     private const val TAG = "FileBark"
+    private val ZONE_REFRESH = 1.minutes
   }
 }

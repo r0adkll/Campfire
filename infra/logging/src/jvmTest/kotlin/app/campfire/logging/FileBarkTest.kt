@@ -19,6 +19,9 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -51,15 +54,18 @@ class FileBarkTest {
     directory: File = dir,
     onWriteError: (Throwable) -> Unit = {},
     dispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+    clock: Clock = fixedClock,
+    timeZone: () -> TimeZone = { TimeZone.of("America/Los_Angeles") },
+    threadName: () -> String = { "worker" },
   ) = FileBark(
     directory = Path(directory.path),
     header = header,
     maxFileBytes = maxFileBytes,
     maxArchives = maxArchives,
     queueCapacity = queueCapacity,
-    clock = fixedClock,
-    timeZone = { TimeZone.of("America/Los_Angeles") },
-    threadName = { "worker" },
+    clock = clock,
+    timeZone = timeZone,
+    threadName = threadName,
     onWriteError = onWriteError,
     dispatcher = dispatcher,
   )
@@ -188,6 +194,69 @@ class FileBarkTest {
     bark.drainBlocking()
 
     assertThat(logFile.readLines()).containsExactly("2026-12-23T03:14:15.926-08:00 D [worker] Tag: before the crash")
+  }
+
+  @Test
+  fun `drainBlocking writes the header first when the writer never ran`() {
+    val bark = fileBark(header = "Campfire 1.0", queueCapacity = 1, dispatcher = StandardTestDispatcher())
+    bark.line("kept")
+    bark.line("dropped")
+    bark.drainBlocking()
+
+    assertThat(logFile.readLines()).containsExactly(
+      "=== Campfire 1.0 ===",
+      "2026-12-23T03:14:15.926-08:00 W [worker] FileBark: 1 log line(s) dropped: the write queue was full",
+      "2026-12-23T03:14:15.926-08:00 D [worker] Tag: kept",
+    )
+  }
+
+  @Test
+  fun `a line keeps the time, thread and extras it was logged with, and is formatted later`() {
+    var now = fixedClock.now()
+    var thread = "caller"
+    var zoneReads = 0
+    val extras = mutableMapOf("k" to "before")
+    val bark = fileBark(
+      dispatcher = StandardTestDispatcher(),
+      clock = object : Clock {
+        override fun now() = now
+      },
+      timeZone = { TimeZone.UTC.also { zoneReads++ } },
+      threadName = { thread },
+    )
+
+    bark.log(LogPriority.DEBUG, "Tag", extras) { "hi" }
+    assertThat(zoneReads).isEqualTo(0)
+    now += 1.hours
+    thread = "writer"
+    extras["k"] = "after"
+    bark.drainBlocking()
+
+    assertThat(logFile.readLines()).containsExactly("2026-12-23T11:14:15.926Z D [caller] Tag: hi {k=before}")
+  }
+
+  @Test
+  fun `the time zone is cached and refreshed after a minute or when the clock goes back`() {
+    var now = fixedClock.now()
+    var zoneReads = 0
+    val bark = fileBark(
+      dispatcher = StandardTestDispatcher(),
+      clock = object : Clock {
+        override fun now() = now
+      },
+      timeZone = { TimeZone.UTC.also { zoneReads++ } },
+    )
+    fun readsAfterLineAt(offset: Duration): Int {
+      now = fixedClock.now() + offset
+      bark.line("x")
+      bark.drainBlocking()
+      return zoneReads
+    }
+
+    assertThat(readsAfterLineAt(0.seconds)).isEqualTo(1)
+    assertThat(readsAfterLineAt(59.seconds)).isEqualTo(1)
+    assertThat(readsAfterLineAt(60.seconds)).isEqualTo(2)
+    assertThat(readsAfterLineAt(30.seconds)).isEqualTo(3)
   }
 
   @Test
