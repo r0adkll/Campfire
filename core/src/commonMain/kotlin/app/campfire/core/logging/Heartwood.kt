@@ -9,8 +9,6 @@ class Heartwood private constructor() {
 
   interface Bark {
     fun log(priority: LogPriority, tag: String?, extras: Extras?, message: () -> String)
-    fun log(priority: LogPriority, tag: String?, extras: Extras?, message: () -> String, throwable: Throwable?) =
-      log(priority, tag, extras) { messageWithStacktrace(throwable, message()) }
   }
 
   companion object : Bark {
@@ -24,22 +22,20 @@ class Heartwood private constructor() {
       barks.remove(bark)
     }
 
-    override fun log(priority: LogPriority, tag: String?, extras: Extras?, message: () -> String) {
-      // Redact lazily (and once) so barks that drop the message never pay for it.
-      val redacted by lazy { LogRedaction.redact(message()) }
-      barks.forEach { it.log(priority, tag, extras) { redacted } }
-    }
+    override fun log(priority: LogPriority, tag: String?, extras: Extras?, message: () -> String) =
+      log(priority, tag, extras, message, throwable = null)
 
-    override fun log(
+    fun log(
       priority: LogPriority,
       tag: String?,
       extras: Extras?,
       message: () -> String,
       throwable: Throwable?,
     ) {
-      // Redaction of this path happens in messageWithStacktrace, which every Bark's
-      // default throwable overload funnels through, so the stacktrace text is covered too.
-      barks.forEach { it.log(priority, tag, extras, message, throwable) }
+      // Lazy, so a line every bark drops is never built, and built once, so barks share one
+      // message, stacktrace and redaction pass. Unsynchronized because barks run on this thread.
+      val full by lazy(LazyThreadSafetyMode.NONE) { messageWithStacktrace(throwable, message()) }
+      barks.forEach { it.log(priority, tag, extras) { full } }
     }
   }
 }
