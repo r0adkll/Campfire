@@ -43,7 +43,7 @@ class FileOfflineCovers(
 
   /** Keep [bytes] as [itemId]'s cover, replacing the one kept before. */
   suspend fun save(itemId: LibraryItemId, timestamp: Long?, bytes: ByteArray) = withCovers { covers ->
-    val file = coverFile(itemId, timestamp)
+    val file = Path(storage.directory(), fileName(itemId, timestamp))
     val partFile = Path("$file$PART_SUFFIX")
     SystemFileSystem.createDirectories(file.parent!!)
     SystemFileSystem.sink(partFile).buffered().use { it.write(bytes) }
@@ -60,15 +60,6 @@ class FileOfflineCovers(
     covers.remove(itemId)?.let { SystemFileSystem.delete(Path(it.path), mustExist = false) }
   }
 
-  private fun coverFile(itemId: LibraryItemId, timestamp: Long?): Path {
-    val name = fileName(itemId, timestamp)
-    val dir = Path(storage.directory())
-    val file = Path(dir, name)
-    if (file.parent != dir || file.name != name) {
-      throw IllegalArgumentException("Cover file escaped its storage directory: $name")
-    }
-    return file
-  }
 
   private suspend fun <T> withCovers(block: (MutableMap<LibraryItemId, OfflineCover>) -> T): T =
     withContext(dispatcherProvider.io) {

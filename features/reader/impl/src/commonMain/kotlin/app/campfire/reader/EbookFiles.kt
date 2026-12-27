@@ -52,11 +52,11 @@ class EbookFiles(
 
   /** Where [itemId]'s ebook is kept once downloaded. */
   fun downloaded(itemId: LibraryItemId, format: String): Path =
-    ebookFileIn(storage.downloadDirectory(), itemId, format)
+    Path(storage.downloadDirectory(), fileName(itemId, format))
 
   /** Where [itemId]'s ebook is kept once opened, but not downloaded. */
   fun cached(itemId: LibraryItemId, format: String): Path =
-    ebookFileIn(storage.cacheDirectory(), itemId, format)
+    Path(storage.cacheDirectory(), fileName(itemId, format))
 
   /** [itemId]'s whole downloaded ebook, whatever its format, or null. */
   fun downloadedFile(itemId: LibraryItemId): Path? = filesIn(storage.downloadDirectory(), itemId)
@@ -67,7 +67,7 @@ class EbookFiles(
     val dir = Path(storage.downloadDirectory())
     if (!SystemFileSystem.exists(dir)) return emptyMap()
     return SystemFileSystem.list(dir)
-      .filter { it.parent == dir && isEbookFileName(it.name) && it.hasContent() }
+      .filter { isEbookFileName(it.name) && it.hasContent() }
       .associateBy { it.name.substringBefore('.') }
   }
 
@@ -149,7 +149,7 @@ class EbookFiles(
     val dir = Path(directory)
     if (!SystemFileSystem.exists(dir)) return emptyList()
     return SystemFileSystem.list(dir).filter { file ->
-      file.parent == dir && isEbookFileName(file.name, itemId, allowPart = true)
+      isEbookFileName(file.name, itemId, allowPart = true)
     }
   }
 
@@ -162,16 +162,6 @@ class EbookFiles(
     }
     return parent
   }
-}
-
-private fun ebookFileIn(directory: String, itemId: LibraryItemId, format: String): Path {
-  val name = fileName(itemId, format)
-  val dir = Path(directory)
-  val file = Path(dir, name)
-  if (file.parent != dir || file.name != name) {
-    throw IllegalArgumentException("Ebook file escaped its storage directory: $name")
-  }
-  return file
 }
 
 private fun fileName(itemId: LibraryItemId, format: String): String {
