@@ -13,6 +13,7 @@ import app.campfire.account.backup.AccountBackups
 import app.campfire.account.server.LogoutUseCase
 import app.campfire.account.storage.SecureExtraHeaderStorage
 import app.campfire.account.storage.SecureTokenStorage
+import app.campfire.account.storage.SettingsLocalServerUrls
 import app.campfire.common.test.coroutines.asTestDispatcherProvider
 import app.campfire.core.model.Server
 import app.campfire.core.model.UserId
@@ -106,6 +107,22 @@ class DefaultAccountManagerTest {
   }
 
   @Test
+  fun `logging out forgets the account's local server address`() = runTest {
+    servers.value = listOf(alice, bob)
+    val manager = manager()
+    signIn(alice)
+    signIn(bob)
+    deviceSettings.currentUserId = "alice"
+    localUrls().set("alice", "http://192.168.1.10:13378")
+    localUrls().set("bob", "http://192.168.1.20:13378")
+
+    manager.logout(alice)
+
+    assertThat(localUrls().get("alice")).isNull()
+    assertThat(localUrls().get("bob")).isEqualTo("http://192.168.1.20:13378")
+  }
+
+  @Test
   fun `logging out skips a remaining account that has no token`() = runTest {
     val carol = testServer("carol")
     servers.value = listOf(alice, bob, carol)
@@ -194,6 +211,7 @@ class DefaultAccountManagerTest {
 
   private fun TestScope.tokens() = SecureTokenStorage(tokenSettings, asTestDispatcherProvider())
   private fun TestScope.headers() = SecureExtraHeaderStorage(headerSettings, asTestDispatcherProvider())
+  private fun TestScope.localUrls() = SettingsLocalServerUrls(headerSettings, asTestDispatcherProvider())
 
   private fun TestScope.backups() = AccountBackups(
     tokenBackup = tokenBackup,
@@ -208,6 +226,7 @@ class DefaultAccountManagerTest {
     userSessionManager = sessions,
     tokenStorage = tokens(),
     extraHeaderStorage = headers(),
+    localServerUrls = localUrls(),
     logoutUseCase = object : LogoutUseCase {
       override suspend fun execute(server: Server) {
         servers.value = servers.value.filter { it.user.id != server.user.id }

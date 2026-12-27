@@ -83,6 +83,9 @@ class SettingsAnalyticUiEventHandler(
       }
       is SettingsUiEvent.ConnectionSettingEvent.SaveHeader -> send("custom_header", Updated)
       is SettingsUiEvent.ConnectionSettingEvent.RemoveHeader -> send("custom_header", Deleted)
+      is SettingsUiEvent.ConnectionSettingEvent.SaveLocalServerUrl -> {
+        send("local_server_address", if (event.url == null) Deleted else Updated)
+      }
       SettingsUiEvent.ConnectionSettingEvent.AllowLocalNetwork -> send("local_network_permission", Click)
       SettingsUiEvent.ConnectionSettingEvent.OpenAppSettings -> send("app_settings", Click)
     }

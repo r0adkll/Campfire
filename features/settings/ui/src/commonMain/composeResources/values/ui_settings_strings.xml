@@ -59,6 +59,16 @@
   <string name="setting_connection_home_server_header">Home server</string>
   <string name="setting_connection_home_server_mobile_title">Use mobile data for your home server</string>
   <string name="setting_connection_home_server_mobile_subtitle">Your server has a local address (like 192.168.x.x), which usually can't be reached over mobile data, so Campfire waits for Wi-Fi or a VPN. Turn this on if your setup can reach it anyway.</string>
+  <string name="setting_connection_local_address_header">Local address</string>
+  <string name="setting_connection_local_address_description">Your server's address on your home network, if it has one. Campfire uses it while it answers, so listening at home doesn't go out through the internet and back in. Everywhere else, the address you signed in with is used.</string>
+  <string name="setting_connection_local_address_add">Add local address</string>
+  <string name="setting_connection_local_address_set_subtitle">Used while your server answers here</string>
+  <string name="setting_connection_local_address_remove">Remove local address</string>
+  <string name="setting_connection_local_address_dialog_title">Local address</string>
+  <string name="setting_connection_local_address_dialog_text">For example http://192.168.1.10:13378. While it answers, requests go there with your sign-in and custom headers, so only use an address on a network you trust.</string>
+  <string name="setting_connection_local_address_label">Address on your home network</string>
+  <string name="setting_connection_local_address_error_invalid">Enter an address like http://192.168.1.10:13378</string>
+  <string name="setting_connection_local_address_error_same">That's the address you signed in with</string>
   <string name="setting_connection_headers_header">Custom headers</string>
   <string name="setting_connection_headers_description">Sent with every request to your server, such as a token for a reverse proxy or access gateway in front of it.</string>
   <string name="setting_connection_headers_empty">No custom headers</string>

@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.campfire.account.api.AccountManager
+import app.campfire.account.api.LocalServerUrls
 import app.campfire.account.api.ServerRepository
 import app.campfire.account.api.TokenBackup
 import app.campfire.analytics.Analytics
@@ -148,6 +149,7 @@ class SettingsPresenter(
   private val networkMonitor: NetworkMonitor,
   private val localNetworkPermission: LocalNetworkPermissionController,
   private val audioPlayerHolder: AudioPlayerHolder,
+  private val localServerUrls: LocalServerUrls,
 ) : NonPausablePresenter<SettingsUiState> {
 
   @OptIn(ExperimentalCoroutinesApi::class)
@@ -243,6 +245,14 @@ class SettingsPresenter(
     val customHeaders by remember(userId) {
       userId?.let(accountManager::observeExtraHeaders) ?: flowOf(emptyMap())
     }.collectAsState(emptyMap())
+    val localServerUrl by remember(userId) {
+      userId?.let(localServerUrls::observe) ?: flowOf(null)
+    }.collectAsState(null)
+    // Either address on the home network needs local network access to be reached
+    val isLocalAddressLocal = remember(localServerUrl) {
+      localServerUrl?.let(serverReachability::isLocalServer) ?: false
+    }
+    val hasLocalAddress = isLocalServer || isLocalAddressLocal
     val localNetworkMissing by remember { localNetworkPermission.observePermissionMissing() }
       .collectAsState(false)
     var localNetworkDenied by remember { mutableStateOf(false) }
@@ -343,8 +353,10 @@ class SettingsPresenter(
       reachability = reachability,
       socketSyncEnabled = socketSyncEnabled,
       customHeaders = customHeaders,
+      localServerUrl = localServerUrl,
+      serverUrl = serverUrl,
       localNetworkAccess = when {
-        !localNetworkMissing || !isLocalServer -> null
+        !localNetworkMissing || !hasLocalAddress -> null
         localNetworkDenied -> LocalNetworkAccess.Denied
         else -> LocalNetworkAccess.Missing
       },
@@ -450,6 +462,15 @@ class SettingsPresenter(
           is SettingsUiEvent.ConnectionSettingEvent.RemoveHeader -> {
             val id = userId ?: return@SettingsUiState
             scope.launch { accountManager.setExtraHeaders(id, customHeaders - event.name) }
+          }
+
+          is SettingsUiEvent.ConnectionSettingEvent.SaveLocalServerUrl -> {
+            val id = userId ?: return@SettingsUiState
+            scope.launch {
+              localServerUrls.set(id, event.url)
+              // Android 17+ blocks LAN traffic until this is granted; asks only where it's needed
+              event.url?.let { localNetworkPermission.requestIfNeeded(it) }
+            }
           }
         }
 
