@@ -135,6 +135,10 @@ include(
   ":infra:socket:test",
 )
 include(
+  ":infra:diagnostics:api",
+  ":infra:diagnostics:impl",
+)
+include(
   ":infra:covers:api",
   ":infra:covers:impl",
 )

@@ -6,7 +6,9 @@ package app.campfire.ui.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -34,6 +36,11 @@ import app.campfire.core.permission.LocalNetworkPermissionController
 import app.campfire.core.session.UserSession
 import app.campfire.core.session.requiredUser
 import app.campfire.core.session.user
+import app.campfire.diagnostics.api.DiagnosticLogs
+import app.campfire.diagnostics.api.DiagnosticReports
+import app.campfire.diagnostics.api.IssueReporter
+import app.campfire.diagnostics.api.ReportExport
+import app.campfire.diagnostics.api.ReportExporter
 import app.campfire.network.reachability.NetworkMonitor
 import app.campfire.network.reachability.ServerReachability
 import app.campfire.network.reachability.WorkOffline
@@ -105,6 +112,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.foundation.NonPausablePresenter
 import com.slack.circuit.runtime.Navigator
 import dev.zacsweers.metro.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.catch
@@ -148,6 +156,10 @@ class SettingsPresenter(
   private val networkMonitor: NetworkMonitor,
   private val localNetworkPermission: LocalNetworkPermissionController,
   private val audioPlayerHolder: AudioPlayerHolder,
+  private val diagnosticLogs: DiagnosticLogs,
+  private val diagnosticReports: DiagnosticReports,
+  private val reportExporter: ReportExporter,
+  private val issueReporter: IssueReporter,
 ) : NonPausablePresenter<SettingsUiState> {
 
   @OptIn(ExperimentalCoroutinesApi::class)
@@ -250,6 +262,16 @@ class SettingsPresenter(
     val appUpdate by remember { appUpdates.update }.collectAsState()
     val appUpdateCheck by remember { appUpdates.check }.collectAsState()
     var showAppUpdateSheet by remember { mutableStateOf(false) }
+
+    // Help & feedback
+    val logsEnabled by remember { diagnosticLogs.enabled }.collectAsState()
+    // Bumped whenever something here changes what is on disk, to measure it again.
+    var logsChanged by remember { mutableIntStateOf(0) }
+    val logSizeBytes by produceState(0L, logsEnabled, logsChanged) {
+      if (diagnosticLogs.isSupported) value = diagnosticLogs.sizeBytes()
+    }
+    var reportWorking by remember { mutableStateOf<HelpAction?>(null) }
+    var reportNotice by remember { mutableStateOf<ReportNotice?>(null) }
 
     // Android Auto Settings
     val androidAutoCategories by remember {
@@ -355,6 +377,21 @@ class SettingsPresenter(
       aboutSettings = AboutSettingsInfo(
         crashReportingEnabled = crashReportingEnabled,
         analyticReportingEnabled = analyticReportingEnabled,
+      ),
+      helpSettings = HelpSettingsInfo(
+        diagnostics = if (diagnosticLogs.isSupported && diagnosticReports.isSupported) {
+          DiagnosticsInfo(
+            logsEnabled = logsEnabled,
+            logsAlwaysOn = diagnosticLogs.alwaysOn,
+            logsRedacted = diagnosticLogs.redacted,
+            logSizeBytes = logSizeBytes,
+            maxLogSizeBytes = diagnosticLogs.maxSizeBytes,
+          )
+        } else {
+          null
+        },
+        working = reportWorking,
+        notice = reportNotice,
       ),
       appUpdates = if (appUpdates.isSupported) {
         AppUpdatesSettingsInfo(
@@ -551,6 +588,52 @@ class SettingsPresenter(
           }
         }
 
+        is SettingsUiEvent.HelpSettingEvent -> when (event) {
+          SettingsUiEvent.HelpSettingEvent.AskCommunityClick -> {
+            navigator.goTo(UrlScreen(applicationUrls.githubDiscussion))
+          }
+
+          is SettingsUiEvent.HelpSettingEvent.DiagnosticLogsEnabled -> scope.launch {
+            diagnosticLogs.setEnabled(event.enabled)
+            logsChanged++
+          }
+
+          SettingsUiEvent.HelpSettingEvent.DeleteLogsClick -> scope.launch {
+            diagnosticLogs.delete()
+            logsChanged++
+          }
+
+          SettingsUiEvent.HelpSettingEvent.ExportReportClick -> {
+            if (reportWorking != null) return@SettingsUiState
+            reportWorking = HelpAction.ExportReport
+            scope.launch {
+              try {
+                reportNotice = exportReport().toNotice()
+              } finally {
+                reportWorking = null
+                logsChanged++
+              }
+            }
+          }
+
+          SettingsUiEvent.HelpSettingEvent.ReportIssueClick -> {
+            if (reportWorking != null) return@SettingsUiState
+            reportWorking = HelpAction.ReportIssue
+            scope.launch {
+              try {
+                val draft = issueReporter.draft(serverVersion = server.dataOrNull?.settings?.version)
+                reportNotice = draft.attachment?.toNotice()
+                navigator.goTo(UrlScreen(draft.url))
+              } finally {
+                reportWorking = null
+                logsChanged++
+              }
+            }
+          }
+
+          SettingsUiEvent.HelpSettingEvent.NoticeShown -> reportNotice = null
+        }
+
         is SettingsUiEvent.AppUpdatesSettingEvent -> when (event) {
           SettingsUiEvent.AppUpdatesSettingEvent.CheckNow -> appUpdates.refresh()
           SettingsUiEvent.AppUpdatesSettingEvent.OpenUpdateSheet -> showAppUpdateSheet = true
@@ -595,5 +678,19 @@ class SettingsPresenter(
         }
       }
     }
+  }
+
+  /** Collects a report and hands it to the user. A failure at either step is a failed export. */
+  private suspend fun exportReport(): ReportExport = try {
+    reportExporter.export(diagnosticReports.collect())
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: Exception) {
+    ReportExport.Failed(e)
+  }
+
+  private fun ReportExport.toNotice(): ReportNotice = when (this) {
+    is ReportExport.Saved -> ReportNotice.Saved(fileName, directory)
+    is ReportExport.Failed -> ReportNotice.Failed
   }
 }

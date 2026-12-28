@@ -7,6 +7,7 @@ import app.campfire.core.logging.Extras
 import app.campfire.core.logging.Heartwood
 import app.campfire.core.logging.LogPriority
 import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.time.Clock
@@ -22,6 +23,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.io.Buffer
@@ -65,6 +68,12 @@ class FileBark(
   private val queue = Channel<Entry>(queueCapacity)
   private val dropped = AtomicInt(0)
 
+  // How many lines have been queued and how many of those the writer is done with, so flush()
+  // can wait for the lines logged before it, including one the writer has taken off the queue
+  // but not written yet.
+  private val queued = AtomicLong(0)
+  private val written = MutableStateFlow(0L)
+
   // Guards everything below: the writer coroutine and drainBlocking() both write under it.
   private val lock = SynchronizedObject()
   private var sink: Sink? = null
@@ -101,7 +110,7 @@ class FileBark(
     try {
       // Extras are copied because the writer reads them later, on another thread.
       val entry = Entry(clock.now(), priority, threadName(), tag, extras?.toMap(), message())
-      if (queue.trySend(entry).isFailure) dropped.incrementAndFetch()
+      if (queue.trySend(entry).isSuccess) queued.incrementAndFetch() else dropped.incrementAndFetch()
     } catch (_: Exception) {
       // A log call must never take its caller down.
     }
@@ -117,6 +126,20 @@ class FileBark(
       drainLocked()
       flushLocked()
     }
+  }
+
+  /** Whether a line has been queued that the writer is not done with yet. */
+  val hasPendingLines: Boolean get() = written.value < queued.load()
+
+  /**
+   * Suspends until every line logged before this call is in the file. Unlike [drainBlocking],
+   * this also waits for a line the writer has already taken off the queue, so use it wherever
+   * the file is about to be read.
+   */
+  suspend fun flush() {
+    val target = queued.load()
+    written.first { it >= target }
+    synchronized(lock) { flushLocked() }
   }
 
   /** Stops accepting lines, writes the ones already queued, and closes the file. */
@@ -154,6 +177,8 @@ class FileBark(
       }
     }
     appendLocked { entry.format() }
+    // Counted whether or not the write succeeded: a failed line is dropped, not retried.
+    written.value++
   }
 
   private fun Entry.format() = formatLine(instant, zoneLocked(instant), priority, thread, tag, extras, message)
@@ -255,6 +280,11 @@ class FileBark(
     const val DEFAULT_QUEUE_CAPACITY = 10_000
     val DEFAULT_MIN_PRIORITY = LogPriority.DEBUG
     private const val TAG = "FileBark"
+
+    /** The log files that exist in [directory], oldest first. */
+    fun files(directory: Path, maxArchives: Int = DEFAULT_MAX_ARCHIVES): List<Path> =
+      ((maxArchives downTo 1).map { Path(directory, "$FILE_NAME.$it") } + Path(directory, FILE_NAME))
+        .filter { SystemFileSystem.exists(it) }
     private val ZONE_REFRESH = 1.minutes
   }
 }

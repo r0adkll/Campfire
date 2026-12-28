@@ -10,6 +10,7 @@ import app.campfire.core.app.Flavor
 import app.campfire.core.logging.Extras
 import app.campfire.core.logging.Heartwood
 import app.campfire.core.logging.LogPriority
+import app.campfire.diagnostics.api.DiagnosticLogs
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -17,6 +18,10 @@ import java.net.UnknownHostException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 
 @UnstableApi
@@ -42,8 +47,24 @@ class Media3LoggingTest {
     Log.setLogger(Log.Logger.DEFAULT)
   }
 
-  private fun initializer(debugBuild: Boolean) = Media3LoggingInitializer(
-    ApplicationInfo(
+  private val media3Own = mutableListOf<String>()
+  private val logsEnabled = MutableStateFlow(false)
+  private val diagnosticLogs = object : DiagnosticLogs {
+    override val isSupported = true
+    override val alwaysOn = false
+    override val redacted = true
+    override val maxSizeBytes = 0L
+    override val enabled: StateFlow<Boolean> = logsEnabled
+    override suspend fun setEnabled(enabled: Boolean) = Unit
+    override suspend fun sizeBytes() = 0L
+    override suspend fun delete() = Unit
+  }
+
+  private fun initializer(
+    debugBuild: Boolean,
+    scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined),
+  ) = Media3LoggingInitializer(
+    applicationInfo = ApplicationInfo(
       packageName = "app.campfire.android",
       debugBuild = debugBuild,
       flavor = Flavor.Standard,
@@ -52,7 +73,19 @@ class Media3LoggingTest {
       osName = "Android",
       osVersion = "36",
     ),
-  )
+    diagnosticLogs = diagnosticLogs,
+    applicationScope = scope,
+  ).apply {
+    // Media3's default logger needs the real android.util.Log, which host tests stub out.
+    media3Logger = object : Log.Logger {
+      override fun d(tag: String, message: String, throwable: Throwable?) = Unit
+      override fun i(tag: String, message: String, throwable: Throwable?) = Unit
+      override fun w(tag: String, message: String, throwable: Throwable?) {
+        media3Own += message
+      }
+      override fun e(tag: String, message: String, throwable: Throwable?) = Unit
+    }
+  }
 
   @Test
   fun `debug builds send Media3 logs through Heartwood with Media3's tag and level`() = runBlocking {
@@ -85,23 +118,37 @@ class Media3LoggingTest {
   }
 
   @Test
-  fun `release builds keep Media3's own logger`() = runBlocking {
-    val media3Own = mutableListOf<String>()
-    Log.setLogger(
-      object : Log.Logger {
-        override fun d(tag: String, message: String, throwable: Throwable?) = Unit
-        override fun i(tag: String, message: String, throwable: Throwable?) = Unit
-        override fun w(tag: String, message: String, throwable: Throwable?) {
-          media3Own += message
-        }
-        override fun e(tag: String, message: String, throwable: Throwable?) = Unit
-      },
-    )
-
+  fun `release builds keep Media3 out of Heartwood while diagnostic logs are off`() = runBlocking {
     initializer(debugBuild = false).onInitialize()
+
     Log.w("AudioTrackPositionTracker", "Spurious audio timestamp")
 
     assertThat(media3Own).containsExactly("Spurious audio timestamp")
     assertThat(lines).isEmpty()
+  }
+
+  @Test
+  fun `release builds send Media3 logs through Heartwood while diagnostic logs are on`() = runBlocking {
+    logsEnabled.value = true
+    initializer(debugBuild = false).onInitialize()
+
+    Log.w("AudioTrackPositionTracker", "Spurious audio timestamp")
+
+    assertThat(lines).containsExactly(
+      Line(LogPriority.WARN, "AudioTrackPositionTracker", "Spurious audio timestamp"),
+    )
+  }
+
+  @Test
+  fun `release builds follow diagnostic logs being switched on and off`() = runBlocking {
+    initializer(debugBuild = false).onInitialize()
+
+    logsEnabled.value = true
+    Log.w("AudioTrackPositionTracker", "while on")
+    logsEnabled.value = false
+    Log.w("AudioTrackPositionTracker", "after off")
+
+    assertThat(lines).containsExactly(Line(LogPriority.WARN, "AudioTrackPositionTracker", "while on"))
+    assertThat(media3Own).containsExactly("after off")
   }
 }

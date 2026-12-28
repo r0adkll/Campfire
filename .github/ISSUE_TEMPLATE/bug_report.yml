@@ -116,7 +116,7 @@ body:
     attributes:
       label: Logs, screenshots, or screen recordings
       description: |
-        Drag and drop any relevant logs, screenshots, or recordings. On Android, you can shake the device to report a bug with logs attached.
+        Drag and drop any relevant logs, screenshots, or recordings. For logs, turn on Settings → Help & feedback → Collect diagnostic logs, reproduce the problem, then use Export report and attach the zip it saves. Issues are public, so look through a report before attaching it.
       placeholder: Paste logs in a code block or attach files.
     validations:
       required: false

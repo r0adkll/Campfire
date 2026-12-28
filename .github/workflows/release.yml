@@ -120,6 +120,15 @@ jobs:
           open-in-app: campfireaudiobooks://drop/{build}
           notes: ${{ steps.drop_notes.outputs.notes }}
 
+      # R8's mapping for exactly this build: the only way to read the shortened class names and
+      # stack frames in a diagnostic report exported from it (Settings → Help & feedback).
+      - name: Upload R8 mapping
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: r8-mapping-beta
+          path: app/android/build/outputs/mapping/betaRelease
+
       - name: Upload build outputs
         if: always()
         uses: actions/upload-artifact@v7
@@ -186,6 +195,15 @@ jobs:
           ORG_GRADLE_PROJECT_mixpanel_token: ${{ secrets.MIXPANEL_TOKEN }}
           ORG_GRADLE_PROJECT_CAMPFIRE_VERSIONNAME: ${{ github.event.release.tag_name }}
           CI: true
+
+      # R8's mapping for exactly this build: the only way to read the shortened class names and
+      # stack frames in a diagnostic report exported from it (Settings → Help & feedback).
+      - name: Upload R8 mapping
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: r8-mapping-standard
+          path: app/android/build/outputs/mapping/standardRelease
 
       - name: Upload build outputs
         if: always()
@@ -276,6 +294,15 @@ jobs:
           ORG_GRADLE_PROJECT_CAMPFIRE_VERSIONNAME: ${{ github.event.release.tag_name }}
           CI: true
 
+      # R8's mapping for exactly this build: the only way to read the shortened class names and
+      # stack frames in a diagnostic report exported from it (Settings → Help & feedback).
+      - name: Upload R8 mapping
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: r8-mapping-foss
+          path: app/android/build/outputs/mapping/fossRelease
+
       - name: Upload build outputs
         if: always()
         uses: actions/upload-artifact@v7
@@ -300,6 +327,47 @@ jobs:
           asset_path: app/android/build/outputs/apk/foss/release/android-foss-release.apk
           asset_name: campfire-foss-release.apk
           asset_content_type: application/vnd.android.package-archive
+
+  # Attaches each flavor's R8 mapping to the GitHub release as campfire-<flavor>-r8-mapping.zip, so
+  # the mapping for a released build is one download away for as long as the release exists
+  # (workflow artifacts expire). scripts/retrace fetches it by that name to make a user's
+  # diagnostic report readable. A job of its own so the build jobs, the beta one in particular,
+  # keep their read-only token. Runs even when a build job failed: the flavors that did build
+  # still shipped and still need their mapping.
+  android-r8-mappings:
+    name: Attach R8 Mappings to Release
+    needs: [ android-beta, android-play, android-foss ]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: r8-mapping-*
+          path: mappings
+
+      - name: Upload mappings to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          shopt -s nullglob
+          for flavor in beta standard foss; do
+            dir="mappings/r8-mapping-$flavor"
+            if [ ! -f "$dir/mapping.txt" ]; then
+              echo "::warning::no R8 mapping for the $flavor build; its diagnostic reports can't be retraced"
+              continue
+            fi
+            (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/campfire-$flavor-r8-mapping.zip" .)
+          done
+          zips=(campfire-*-r8-mapping.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "::error::no R8 mappings were produced by any build job"
+            exit 1
+          fi
+          gh release upload "$TAG" "${zips[@]}" --clobber --repo "$GITHUB_REPOSITORY"
 
   # Uploads the AAB built above to Google Play. Separate from the build so a failed upload can
   # be re-run without rebuilding, and so the Play credentials never enter the build job. No-ops

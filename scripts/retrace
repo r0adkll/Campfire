@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+# Copyright 2026, Drew Heavner and the Campfire project contributors
+# SPDX-License-Identifier: GPL-3.0-only
+"""
+Makes a diagnostic report from a release build readable again.
+
+Release builds are minified by R8, so the logs a user exports from Settings → Help & feedback
+carry shortened class names: stack frames read `at bkh.b(Unknown Source:70)`, some log tags read
+`yj0`, and objects print as `xu9@36ab033`. This reads which build the report came from, fetches
+that build's R8 mapping from its GitHub release (campfire-<flavor>-r8-mapping.zip, attached by
+.github/workflows/release.yml), and writes a copy of the report with the names put back:
+
+  - stack frames, by R8's own retrace, which also restores line numbers and inlined frames
+  - log tags, to the class name a debug build would have printed
+  - `name@hash` objects, to the full class name
+
+R8 also merges unrelated classes into one, and at runtime such a class has a single name for
+all of them. A stack frame still resolves exactly, but a tag or object from a merged class can
+only be narrowed down to the app's classes that went into it: one candidate is filled in, a few
+are listed as `A|B`, and anything wider is left as it was.
+
+Usage:
+  scripts/retrace campfire-report-20261228-143210.zip   # writes campfire-report-…-retraced/
+  scripts/retrace campfire.log                          # a bare log file: retraced to stdout
+  scripts/retrace report.zip -o out/                    # choose where the copy goes
+  scripts/retrace report.zip --mapping mapping.txt      # use a mapping you already have
+
+Only tagged releases have their mapping kept (beta, standard and foss). For an alpha build,
+download the `android-build-outputs` artifact from that build's Alpha Release workflow run while
+it still exists (90 days) and pass its mapping/alphaRelease/mapping.txt with --mapping.
+
+Needs `gh` (signed in) to fetch a mapping, and Java plus a Gradle cache that has resolved the
+Android Gradle Plugin, whose builder jar carries the same R8 that minified the app; any
+`./gradlew` run in this repository does that. Downloaded mappings are kept under
+${XDG_CACHE_HOME:-~/.cache}/campfire/r8-mappings.
+"""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_REPO = "r0adkll/Campfire"
+
+# about.txt: `Campfire 1.4.0 (1040099) Alpha [220c0be]`
+ABOUT_LINE = re.compile(r"^Campfire (?P<version>\S+) \((?P<code>\d+)\) (?P<flavor>\w+)(?: \[(?P<sha>[0-9a-f]+)\])?\s*$")
+# A log's header: `=== Campfire 1.4.0 (1040099, alpha, 220c0be1a2) · Google Pixel 9 · … ===`
+LOG_HEADER = re.compile(r"^=== Campfire (?P<version>\S+) \((?P<code>\d+), (?P<flavor>\w+)(?:, (?P<sha>[0-9a-f]+))?\)")
+# A log line up to and including its tag: `2026-12-23T03:14:15.926-08:00 D [thread] Tag: `
+LOG_TAG = re.compile(r"^(\S+ [VDIWE] \[.*?\] )([A-Za-z_$][\w$]*)(: )")
+# An object printed by the default toString: `xu9@36ab033`
+OBJECT = re.compile(r"(?<![\w.$])([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)@([0-9a-f]{1,8})\b")
+# A class line of mapping.txt: `app.campfire.Foo -> yj0:`
+MAPPING_CLASS = re.compile(rb"^([^\s#][^\n]*?) -> ([^\s:]+):\r?$", re.MULTILINE)
+# The field R8 adds to a class it merged others into, to tell them apart at runtime
+MERGED_MARKER = b"$r8$classId"
+# A member line naming the app class it came from: `    1:2:void app.campfire.Foo.bar():12:13 -> a`
+APP_PACKAGE = "app.campfire."
+APP_MEMBER = re.compile(rb"[ :](app\.campfire\.[\w.$]+)\.[\w$<>]+\(")
+# More candidates than this for one name says nothing useful
+MAX_CANDIDATES = 4
+
+RELEASED_FLAVORS = ("standard", "beta", "foss")
+
+
+def fail(message):
+    print(f"error: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def note(message):
+    print(message, file=sys.stderr)
+
+
+class Build:
+    def __init__(self, version, code, flavor, sha):
+        self.version = version
+        self.code = code
+        self.flavor = flavor.lower()
+        self.sha = sha
+
+    def __str__(self):
+        commit = f" [{self.sha}]" if self.sha else ""
+        return f"Campfire {self.version} ({self.code}) {self.flavor}{commit}"
+
+
+def build_from_about(text):
+    for line in text.splitlines():
+        match = ABOUT_LINE.match(line)
+        if match:
+            return Build(**match.groupdict())
+    return None
+
+
+def build_from_log(text):
+    """The newest header wins: a log can span an update, and the newest lines matter most."""
+    found = None
+    for line in text.splitlines():
+        match = LOG_HEADER.match(line)
+        if match:
+            found = Build(**match.groupdict())
+    return found
+
+
+def cache_dir():
+    base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(base) / "campfire" / "r8-mappings"
+
+
+def fetch_mapping(build, repo):
+    """The build's mapping.txt, from the cache or its GitHub release."""
+    if build.flavor not in RELEASED_FLAVORS:
+        fail(
+            f"this report is from the {build.flavor} flavor, and only tagged releases "
+            f"({', '.join(RELEASED_FLAVORS)}) have their R8 mapping kept.\n"
+            "For an alpha, download the `android-build-outputs` artifact from that build's Alpha Release "
+            "workflow run (kept 90 days) and pass its mapping/alphaRelease/mapping.txt with --mapping.",
+        )
+
+    cached = cache_dir() / build.version / build.flavor / "mapping.txt"
+    if cached.is_file():
+        return cached
+
+    if not shutil.which("gh"):
+        fail("`gh` is needed to download the mapping; install it, or pass --mapping")
+
+    asset = f"campfire-{build.flavor}-r8-mapping.zip"
+    with tempfile.TemporaryDirectory() as tmp:
+        errors = []
+        for tag in (build.version, f"v{build.version}"):
+            result = subprocess.run(
+                ["gh", "release", "download", tag, "--repo", repo, "--pattern", asset, "--dir", tmp],
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode == 0:
+                break
+            errors.append(result.stderr.strip())
+        else:
+            fail(
+                f"could not download {asset} from release {build.version} of {repo}:\n  "
+                + "\n  ".join(e for e in errors if e)
+                + "\nReleases cut before mappings were attached have none; pass --mapping if you have it.",
+            )
+        note(f"Downloaded {asset} from release {tag}")
+        with zipfile.ZipFile(Path(tmp) / asset) as archive:
+            cached.parent.mkdir(parents=True, exist_ok=True)
+            # Written beside its final name and moved, so an interrupted run leaves no half a mapping.
+            partial = cached.with_suffix(".partial")
+            with archive.open("mapping.txt") as source, open(partial, "wb") as target:
+                shutil.copyfileobj(source, target)
+            partial.replace(cached)
+    return cached
+
+
+def check_commit(build):
+    """Warns when the report's commit is not the one the release was tagged at, where git can tell."""
+    if not build.sha:
+        return
+    for tag in (build.version, f"v{build.version}"):
+        result = subprocess.run(
+            ["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}^{{commit}}"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            continue
+        tagged = result.stdout.strip()
+        if not (tagged.startswith(build.sha) or build.sha.startswith(tagged)):
+            note(
+                f"warning: the report was built from {build.sha}, but release {tag} is {tagged[:10]}.\n"
+                "         This is not the released build, so its mapping will give wrong names.",
+            )
+        return
+
+
+def find_retrace():
+    """The command that runs R8's retrace: the SDK's wrapper, or AGP's builder jar from the Gradle cache."""
+    wrapper = shutil.which("retrace")
+    if wrapper:
+        return [wrapper]
+    for sdk in (os.environ.get("ANDROID_HOME"), os.environ.get("ANDROID_SDK_ROOT")):
+        if sdk:
+            candidate = Path(sdk) / "cmdline-tools" / "latest" / "bin" / "retrace"
+            if candidate.is_file():
+                return [str(candidate)]
+
+    if not shutil.which("java"):
+        fail("Java is needed to run R8's retrace")
+
+    gradle_home = Path(os.environ.get("GRADLE_USER_HOME") or Path.home() / ".gradle")
+    builders = gradle_home / "caches" / "modules-2" / "files-2.1" / "com.android.tools.build" / "builder"
+    jars = {jar.parent.parent.name: jar for jar in builders.glob("*/*/builder-*.jar") if "sources" not in jar.name}
+    if not jars:
+        fail(
+            f"no Android Gradle Plugin builder jar under {builders}, which is where R8's retrace comes from.\n"
+            "Run `./gradlew help` in this repository once so Gradle downloads it.",
+        )
+    # The version this checkout builds with if it is there, otherwise the newest in the cache.
+    wanted = re.search(r'^agp = "([^"]+)"', (REPO_ROOT / "gradle" / "libs.versions.toml").read_text(), re.MULTILINE)
+    version = wanted.group(1) if wanted and wanted.group(1) in jars else max(jars, key=version_key)
+    return ["java", "-cp", str(jars[version]), "com.android.tools.r8.retrace.Retrace"]
+
+
+def version_key(version):
+    return [int(part) if part.isdigit() else -1 for part in re.split(r"[.\-]", version)]
+
+
+def read_class_names(mapping):
+    """
+    Two lookups from the mapping, leaving out classes R8 kept under their own name: full minified
+    name → the original classes it may be, and minified simple name → the same for every class
+    that shares it. One candidate is certain; several (or none) means R8 merged classes into it.
+    """
+    data = mapping.read_bytes()
+    classes = list(MAPPING_CLASS.finditer(data))
+    by_name = {}
+    by_simple_name = {}
+    for index, match in enumerate(classes):
+        original, minified = match.group(1).decode(), match.group(2).decode()
+        if original == minified:
+            continue
+        end = classes[index + 1].start() if index + 1 < len(classes) else len(data)
+        if data.find(MERGED_MARKER, match.end(), end) == -1:
+            candidates = (original,)
+        else:
+            # A merged class lists each member under the class it came from. Only the app's own
+            # are kept: those are what tags and logged objects are, and members inlined from
+            # libraries are listed the same way and would drown them out.
+            members = {name.decode() for name in APP_MEMBER.findall(data, match.end(), end)}
+            if original.startswith(APP_PACKAGE):
+                members.add(original)
+            candidates = tuple(sorted(members))
+        by_name[minified] = candidates
+        by_simple_name.setdefault(outer_simple_name(minified), set()).update(candidates)
+    return by_name, by_simple_name
+
+
+def outer_simple_name(class_name):
+    return class_name.split("$", 1)[0].rsplit(".", 1)[-1]
+
+
+def tag_of(class_name):
+    """What `bark` uses as a tag for a class: its outermost class, without the package or a file's `Kt`."""
+    return outer_simple_name(class_name).removesuffix("Kt")
+
+
+def restore_names(text, by_name, by_simple_name):
+    """Puts back the log tags and `name@hash` objects, which retrace does not look at."""
+
+    def object_name(match):
+        candidates = by_name.get(match.group(1), ())
+        if not 1 <= len(candidates) <= MAX_CANDIDATES:
+            return match.group(0)
+        return f"{'|'.join(candidates)}@{match.group(2)}"
+
+    def line_with_tag(line):
+        match = LOG_TAG.match(line)
+        if match:
+            # Tags drop the package (and the nesting), so several classes can come down to one tag.
+            tags = sorted({tag_of(name) for name in by_simple_name.get(match.group(2), ())})
+            if 1 <= len(tags) <= MAX_CANDIDATES:
+                line = match.group(1) + "|".join(tags) + line[match.end(2):]
+        return OBJECT.sub(object_name, line)
+
+    return "".join(line_with_tag(line) for line in text.splitlines(keepends=True))
+
+
+def retrace_text(text, retrace, mapping, names):
+    result = subprocess.run(
+        [*retrace, "--quiet", str(mapping)],
+        input=text,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        fail(f"R8 retrace failed:\n{result.stderr.strip()}")
+    return restore_names(result.stdout, *names)
+
+
+def is_retraceable(name):
+    """Logs and ANR dumps carry class names; about.txt and the process exits do not."""
+    return name.startswith(("logs/", "anr/"))
+
+
+def retrace_report(report, output, mapping_arg, repo):
+    with zipfile.ZipFile(report) as archive:
+        entries = [entry for entry in archive.namelist() if not entry.endswith("/")]
+        if "about.txt" not in entries:
+            fail(f"{report} has no about.txt; is it a Campfire diagnostic report?")
+        build = build_from_about(archive.read("about.txt").decode(errors="replace"))
+        if build is None:
+            fail(f"could not read the build from {report}'s about.txt")
+        note(f"Report from {build}")
+
+        mapping, names, retrace = prepare(build, mapping_arg, repo)
+
+        output.mkdir(parents=True, exist_ok=True)
+        for entry in entries:
+            target = (output / entry).resolve()
+            # A report is a file someone attached to a public issue: never write outside the output.
+            if output.resolve() not in target.parents:
+                fail(f"refusing to write {entry} outside {output}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            data = archive.read(entry)
+            if is_retraceable(entry):
+                target.write_text(retrace_text(data.decode(errors="replace"), retrace, mapping, names))
+            else:
+                target.write_bytes(data)
+    note(f"Retraced report written to {output}")
+
+
+def retrace_log(log, output, mapping_arg, repo):
+    text = log.read_text(errors="replace")
+    build = build_from_log(text)
+    if build is None and not mapping_arg:
+        fail(f"{log} has no `=== Campfire …` header to tell which build wrote it; pass --mapping")
+    if build:
+        note(f"Log from {build}")
+    mapping, names, retrace = prepare(build, mapping_arg, repo)
+    retraced = retrace_text(text, retrace, mapping, names)
+    if output:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(retraced)
+        note(f"Retraced log written to {output}")
+    else:
+        sys.stdout.write(retraced)
+
+
+def prepare(build, mapping_arg, repo):
+    if mapping_arg:
+        mapping = Path(mapping_arg)
+        if not mapping.is_file():
+            fail(f"no mapping at {mapping}")
+    else:
+        check_commit(build)
+        mapping = fetch_mapping(build, repo)
+    retrace = find_retrace()
+    note(f"Reading {mapping}")
+    return mapping, read_class_names(mapping), retrace
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Put the class names back in a diagnostic report from a release build.",
+        epilog="See the top of this file for the details.",
+    )
+    parser.add_argument("input", type=Path, help="a campfire-report-*.zip, or a campfire.log")
+    parser.add_argument("-o", "--output", type=Path, help="where to write: a directory for a report, a file for a log")
+    parser.add_argument("--mapping", help="an R8 mapping.txt to use instead of downloading the release's")
+    parser.add_argument("--repo", default=DEFAULT_REPO, help=f"the GitHub repository to download from (default: {DEFAULT_REPO})")
+    args = parser.parse_args()
+
+    if not args.input.is_file():
+        fail(f"no such file: {args.input}")
+
+    if zipfile.is_zipfile(args.input):
+        output = args.output or args.input.with_name(f"{args.input.stem}-retraced")
+        retrace_report(args.input, output, args.mapping, args.repo)
+    else:
+        retrace_log(args.input, args.output, args.mapping, args.repo)
+
+
+if __name__ == "__main__":
+    main()

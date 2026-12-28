@@ -177,6 +177,15 @@ class SettingsAnalyticUiEventHandler(
       }
     }
 
+    is SettingsUiEvent.HelpSettingEvent -> when (event) {
+      SettingsUiEvent.HelpSettingEvent.AskCommunityClick -> send("ask_community", Click)
+      SettingsUiEvent.HelpSettingEvent.ReportIssueClick -> send("report_issue", Click)
+      is SettingsUiEvent.HelpSettingEvent.DiagnosticLogsEnabled -> send("diagnostic_logs", Updated, event.enabled)
+      SettingsUiEvent.HelpSettingEvent.ExportReportClick -> send("export_report", Click)
+      SettingsUiEvent.HelpSettingEvent.DeleteLogsClick -> send("diagnostic_logs", Deleted)
+      SettingsUiEvent.HelpSettingEvent.NoticeShown -> Unit
+    }
+
     is SettingsUiEvent.AppUpdatesSettingEvent -> when (event) {
       SettingsUiEvent.AppUpdatesSettingEvent.CheckNow -> send("check_for_updates", Click)
       SettingsUiEvent.AppUpdatesSettingEvent.OpenUpdateSheet -> send("install_update", Click)

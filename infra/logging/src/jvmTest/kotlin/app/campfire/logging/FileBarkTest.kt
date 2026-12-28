@@ -295,6 +295,31 @@ class FileBarkTest {
   }
 
   @Test
+  fun `flush waits for every line logged before it`() = runBlocking {
+    val bark = fileBark()
+
+    repeat(200) { round ->
+      bark.line("line $round")
+      bark.flush()
+
+      assertThat(logFile.readLines().last()).isEqualTo("2026-12-23T03:14:15.926-08:00 D [worker] Tag: line $round")
+    }
+    bark.shutdown()
+  }
+
+  @Test
+  fun `flush returns once a failed line is given up on`() = runBlocking {
+    // A file where the directory should be: every write fails.
+    val blocked = File(dir, "blocked").apply { writeText("") }
+    val bark = fileBark(directory = blocked)
+
+    bark.line("lost")
+    bark.flush()
+
+    bark.shutdown()
+  }
+
+  @Test
   fun `the crash drain logs the crash, writes it out, then calls the previous handler`() {
     val original = Thread.getDefaultUncaughtExceptionHandler()
     val handedOff = mutableListOf<Throwable>()

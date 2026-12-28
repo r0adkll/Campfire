@@ -43,6 +43,7 @@ import app.campfire.common.compose.icons.rounded.AccountCircle
 import app.campfire.common.compose.icons.rounded.DeveloperMode
 import app.campfire.common.compose.icons.rounded.DirectionsCar
 import app.campfire.common.compose.icons.rounded.Download
+import app.campfire.common.compose.icons.rounded.Help
 import app.campfire.common.compose.icons.rounded.Info
 import app.campfire.common.compose.icons.rounded.NewReleases
 import app.campfire.common.compose.icons.rounded.NotificationsPaused
@@ -66,6 +67,7 @@ import app.campfire.ui.settings.panes.AppearancePane
 import app.campfire.ui.settings.panes.ConnectionPane
 import app.campfire.ui.settings.panes.DeveloperPane
 import app.campfire.ui.settings.panes.DownloadsPane
+import app.campfire.ui.settings.panes.HelpPane
 import app.campfire.ui.settings.panes.LocalPaneState
 import app.campfire.ui.settings.panes.PaneState
 import app.campfire.ui.settings.panes.PlaybackPane
@@ -87,6 +89,8 @@ import campfire.features.settings.ui.generated.resources.setting_developer_subti
 import campfire.features.settings.ui.generated.resources.setting_developer_title
 import campfire.features.settings.ui.generated.resources.setting_downloads_subtitle
 import campfire.features.settings.ui.generated.resources.setting_downloads_title
+import campfire.features.settings.ui.generated.resources.setting_help_subtitle
+import campfire.features.settings.ui.generated.resources.setting_help_title
 import campfire.features.settings.ui.generated.resources.setting_playback_subtitle
 import campfire.features.settings.ui.generated.resources.setting_playback_title
 import campfire.features.settings.ui.generated.resources.setting_providers_subtitle
@@ -126,6 +130,7 @@ fun SettingsUi(
         SettingsScreen.Page.AndroidAuto -> SettingsPane.AndroidAuto
         SettingsScreen.Page.Updates -> SettingsPane.Updates
         SettingsScreen.Page.About -> SettingsPane.About
+        SettingsScreen.Page.Help -> SettingsPane.Help
         SettingsScreen.Page.Developer -> SettingsPane.Developer
       },
     )
@@ -478,12 +483,24 @@ private fun SettingsRootPane(
         onClick = {
           onPaneClick(SettingsPane.About)
         },
-        shape = when {
-          appUpdates != null && showDeveloperPane -> SettingsPaneDefaults.middleShape()
-          appUpdates != null -> SettingsPaneDefaults.bottomShape()
-          showDeveloperPane -> SettingsPaneDefaults.topShape()
-          else -> SettingsPaneDefaults.singleShape()
+        shape = if (appUpdates != null) SettingsPaneDefaults.middleShape() else SettingsPaneDefaults.topShape(),
+      )
+
+      // Help & feedback
+      SettingPaneListItem(
+        selected = pane == SettingsPane.Help && isTwoPane,
+        icon = {
+          Icon(
+            CampfireIcons.Rounded.Help,
+            contentDescription = null,
+          )
         },
+        title = { Text(stringResource(Res.string.setting_help_title)) },
+        subtitle = { Text(stringResource(Res.string.setting_help_subtitle)) },
+        onClick = {
+          onPaneClick(SettingsPane.Help)
+        },
+        shape = if (showDeveloperPane) SettingsPaneDefaults.middleShape() else SettingsPaneDefaults.bottomShape(),
       )
 
       // Developer - DEBUG ONLY
@@ -565,6 +582,12 @@ private fun SettingPaneContent(
     )
 
     SettingsPane.About -> AboutPane(
+      state = state,
+      onBackClick = onBackClick,
+      modifier = modifier,
+    )
+
+    SettingsPane.Help -> HelpPane(
       state = state,
       onBackClick = onBackClick,
       modifier = modifier,
