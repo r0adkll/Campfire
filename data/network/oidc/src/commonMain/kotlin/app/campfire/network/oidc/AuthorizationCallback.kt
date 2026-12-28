@@ -21,14 +21,13 @@ internal fun validateAuthorizationCallback(
   responseUrl: Url?,
   expectedState: String,
   codeVerifier: String,
-  redirectUri: String? = OAUTH_REDIRECT_URI,
 ): Result<OpenIdAuthorization> {
   getErrorResult<OpenIdAuthorization>(responseUrl)?.let { return it }
   val url = responseUrl ?: return Result.failure(
     OpenIdException.AuthFailure("No URI in callback from browser."),
   )
 
-  if (redirectUri == null || !isOAuthRedirectUri(redirectUri) || !url.isOAuthCallback()) {
+  if (!url.isOAuthCallback()) {
     return Result.failure(
       OpenIdException.AuthFailure("Authorization callback did not match the expected redirect URI."),
     )
@@ -39,7 +38,7 @@ internal fun validateAuthorizationCallback(
     return Result.failure(OpenIdException.AuthFailure("Authorization state did not match the request."))
   }
 
-  val code = url.parameters["code"]?.takeIf(String::isNotBlank)
+  val code = url.parameters["code"]?.takeIf { it.isNotBlank() && it != "undefined" }
     ?: return Result.failure(OpenIdException.AuthFailure("Authorization callback did not include a code."))
 
   return Result.success(

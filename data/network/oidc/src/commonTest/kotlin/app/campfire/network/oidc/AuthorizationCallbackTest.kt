@@ -95,12 +95,22 @@ class AuthorizationCallbackTest {
   }
 
   @Test
-  fun `server redirect uri is checked against the registered one`() {
+  fun `callback using server mobile-redirect is rejected`() {
     val error = validateAuthorizationCallback(
-      responseUrl = Url("evil://oauth?code=abc&state=$expectedState"),
+      responseUrl = Url("https://abs.example.com/auth/openid/mobile-redirect?code=abc&state=$expectedState"),
       expectedState = expectedState,
       codeVerifier = verifier,
-      redirectUri = "evil://oauth",
+    ).exceptionOrNull()
+
+    assertThat(error).isNotNull().isInstanceOf<OpenIdException.AuthFailure>()
+  }
+
+  @Test
+  fun `undefined code is treated as missing`() {
+    val error = validateAuthorizationCallback(
+      responseUrl = Url("campfireaudiobooks://oauth?code=undefined&state=$expectedState"),
+      expectedState = expectedState,
+      codeVerifier = verifier,
     ).exceptionOrNull()
 
     assertThat(error).isNotNull().isInstanceOf<OpenIdException.AuthFailure>()
