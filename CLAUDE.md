@@ -36,6 +36,11 @@ tools/screenshots/run.py --class phone
 # screen recordings (`record start|stop`) land in the run's captures dir, printed by `status`/`down`.
 tools/testbed/testbed.py up
 
+# Put the class names back in a diagnostic report exported from a release build (Settings → Help
+# & feedback): fetches that release's R8 mapping (campfire-<flavor>-r8-mapping.zip, attached by
+# release.yml) and writes a retraced copy beside the zip. Alphas keep no mapping; pass `--mapping`.
+scripts/retrace campfire-report-20261228-143210.zip
+
 # Guided release of `campfire.version` (gradle.properties): baseline profiles (local GMD or
 # emulator.wtf — token from Keychain via `scripts/release set-ew-token`), CHANGELOG.md roll,
 # fastlane changelog (over the 500-char store limit, `claude -p` condenses it in the background

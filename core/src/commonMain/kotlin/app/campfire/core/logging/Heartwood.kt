@@ -3,6 +3,9 @@
 
 package app.campfire.core.logging
 
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+
 typealias Extras = Map<String, String>
 
 class Heartwood private constructor() {
@@ -11,15 +14,21 @@ class Heartwood private constructor() {
     fun log(priority: LogPriority, tag: String?, extras: Extras?, message: () -> String)
   }
 
+  @OptIn(ExperimentalAtomicApi::class)
   companion object : Bark {
-    private val barks = mutableListOf<Bark>()
+    // Replaced whole on every change, never mutated: a bark can be grown or shrunk at any time
+    // (the log file is switched on and off in settings) while other threads are mid-log.
+    private val barks = AtomicReference<List<Bark>>(emptyList())
 
-    fun grow(bark: Bark) {
-      barks.add(bark)
-    }
+    fun grow(bark: Bark) = update { it + bark }
 
-    fun shrink(bark: Bark) {
-      barks.remove(bark)
+    fun shrink(bark: Bark) = update { it - bark }
+
+    private inline fun update(change: (List<Bark>) -> List<Bark>) {
+      while (true) {
+        val current = barks.load()
+        if (barks.compareAndSet(current, change(current))) return
+      }
     }
 
     override fun log(priority: LogPriority, tag: String?, extras: Extras?, message: () -> String) =
@@ -35,7 +44,7 @@ class Heartwood private constructor() {
       // Lazy, so a line every bark drops is never built, and built once, so barks share one
       // message, stacktrace and redaction pass. Unsynchronized because barks run on this thread.
       val full by lazy(LazyThreadSafetyMode.NONE) { messageWithStacktrace(throwable, message()) }
-      barks.forEach { it.log(priority, tag, extras) { full } }
+      barks.load().forEach { it.log(priority, tag, extras) { full } }
     }
   }
 }

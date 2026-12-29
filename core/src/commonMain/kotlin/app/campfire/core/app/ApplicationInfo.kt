@@ -19,6 +19,9 @@ data class ApplicationInfo(
   val manufacturer: String? = null,
   val model: String? = null,
   val sdkVersion: Int? = null,
+
+  /** The Android version as users know it, e.g. `16`; [osVersion] is the SDK level there. */
+  val osRelease: String? = null,
 ) {
 
   val userAgent: String

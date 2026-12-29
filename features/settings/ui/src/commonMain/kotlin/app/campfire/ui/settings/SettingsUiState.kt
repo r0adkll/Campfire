@@ -60,6 +60,7 @@ data class SettingsUiState(
   val sleepSettings: SleepSettingsInfo,
   val androidAutoSettings: AndroidAutoSettingsInfo,
   val aboutSettings: AboutSettingsInfo,
+  val helpSettings: HelpSettingsInfo,
   /** Null where this build doesn't update itself, which hides the App updates pane. */
   val appUpdates: AppUpdatesSettingsInfo?,
   val developerSettings: DeveloperSettingsInfo,
@@ -158,6 +159,40 @@ data class AboutSettingsInfo(
   val analyticReportingEnabled: Boolean,
 )
 
+/** The Help & feedback pane: where to ask, how to report a problem, and the logs to report it with. */
+@Immutable
+data class HelpSettingsInfo(
+  /** Null where this platform collects no logs and builds no report; the pane then only links out. */
+  val diagnostics: DiagnosticsInfo? = null,
+  /** The action collecting a report right now, which takes both out of play until it is done. */
+  val working: HelpAction? = null,
+  /** What became of the last report, to confirm once; cleared by [SettingsUiEvent.HelpSettingEvent.NoticeShown]. */
+  val notice: ReportNotice? = null,
+)
+
+@Immutable
+data class DiagnosticsInfo(
+  val logsEnabled: Boolean,
+  /** Debug builds collect regardless, so the switch is shown on and locked. */
+  val logsAlwaysOn: Boolean,
+  /** False in debug builds, whose logs keep server addresses and tokens. */
+  val logsRedacted: Boolean,
+  /** How much the collected logs take up on this device. */
+  val logSizeBytes: Long,
+  /** The most they will ever take up. */
+  val maxLogSizeBytes: Long,
+  /** Whether exporting a report also opens the share sheet on it. */
+  val canShareReport: Boolean = false,
+)
+
+enum class HelpAction { ReportIssue, ExportReport }
+
+sealed interface ReportNotice {
+  /** The report is in the user's Downloads folder, or in [directory] where there is no such folder. */
+  data class Saved(val fileName: String, val directory: String? = null) : ReportNotice
+  data object Failed : ReportNotice
+}
+
 /** The App updates pane, for builds that update themselves. */
 @Immutable
 data class AppUpdatesSettingsInfo(
@@ -220,6 +255,7 @@ enum class SettingsPane {
   AndroidAuto,
   Updates,
   About,
+  Help,
   Developer,
   ;
 
@@ -233,6 +269,7 @@ enum class SettingsPane {
     AndroidAuto -> SettingsScreen.Page.AndroidAuto
     Updates -> SettingsScreen.Page.Updates
     About -> SettingsScreen.Page.About
+    Help -> SettingsScreen.Page.Help
     Developer -> SettingsScreen.Page.Developer
   }
 }
@@ -331,6 +368,17 @@ sealed interface SettingsUiEvent : CircuitUiEvent {
     data object ChangelogClick : AboutSettingEvent
     data class CrashReportingEnabled(val enabled: Boolean) : AboutSettingEvent
     data class AnalyticReportingEnabled(val enabled: Boolean) : AboutSettingEvent
+  }
+
+  sealed interface HelpSettingEvent : SettingsUiEvent {
+    data object AskCommunityClick : HelpSettingEvent
+
+    /** Drafts a GitHub issue, saving a report to attach when there are logs. */
+    data object ReportIssueClick : HelpSettingEvent
+    data class DiagnosticLogsEnabled(val enabled: Boolean) : HelpSettingEvent
+    data object ExportReportClick : HelpSettingEvent
+    data object DeleteLogsClick : HelpSettingEvent
+    data object NoticeShown : HelpSettingEvent
   }
 
   sealed interface AppUpdatesSettingEvent : SettingsUiEvent {
