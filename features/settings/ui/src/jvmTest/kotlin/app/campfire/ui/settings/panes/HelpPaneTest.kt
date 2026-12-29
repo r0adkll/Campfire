@@ -46,12 +46,14 @@ class HelpPaneTest {
     logsAlwaysOn: Boolean = false,
     logsRedacted: Boolean = true,
     logSizeBytes: Long = 0L,
+    canShareReport: Boolean = false,
   ) = DiagnosticsInfo(
     logsEnabled = logsEnabled,
     logsAlwaysOn = logsAlwaysOn,
     logsRedacted = logsRedacted,
     logSizeBytes = logSizeBytes,
     maxLogSizeBytes = 15L * 1024 * 1024,
+    canShareReport = canShareReport,
   )
 
   @Test
@@ -113,6 +115,22 @@ class HelpPaneTest {
     onNodeWithText("Export report").performScrollTo().performClick()
 
     assertThat(events).containsExactly(HelpSettingEvent.ExportReportClick)
+  }
+
+  @Test
+  fun `export says it shares the report only where there is a share sheet`() = runComposeUiTest {
+    val saves = "Save a zip of the logs and your app and device details, to attach to a bug report"
+    val shares = "Save a zip of the logs and your app and device details to Downloads, and share it from there"
+    setHelpPane(HelpSettingsInfo(diagnostics = diagnostics(canShareReport = false)))
+
+    onNodeWithText(saves).performScrollTo().assertIsDisplayed()
+    onNodeWithText(shares).assertDoesNotExist()
+
+    helpSettings = helpSettings.copy(diagnostics = diagnostics(canShareReport = true))
+    waitForIdle()
+
+    onNodeWithText(shares).performScrollTo().assertIsDisplayed()
+    onNodeWithText(saves).assertDoesNotExist()
   }
 
   @Test

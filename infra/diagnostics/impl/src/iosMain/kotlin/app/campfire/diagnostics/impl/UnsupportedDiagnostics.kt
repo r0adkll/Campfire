@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 // iOS keeps no log file and builds no report yet. Bringing it over takes a FileLogging started
-// in the app's entry point, a ReportArchiver, and a ReportExporter that presents a share sheet;
-// with those bound, these three go away and the common implementations take over.
+// in the app's entry point, a ReportArchiver, a ReportExporter, and a ReportSharer that presents
+// the share sheet; with those bound, these three go away and the common implementations take over.
 
 @ContributesBinding(AppScope::class, replaces = [DefaultDiagnosticLogs::class])
 @Inject

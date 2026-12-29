@@ -36,7 +36,7 @@ class MediaStoreReportExporter(
     val resolver = application.contentResolver
     val pending = ContentValues().apply {
       put(MediaStore.Downloads.DISPLAY_NAME, report.fileName)
-      put(MediaStore.Downloads.MIME_TYPE, "application/zip")
+      put(MediaStore.Downloads.MIME_TYPE, REPORT_MIME_TYPE)
       put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
       // Hidden from other apps until it is whole.
       put(MediaStore.Downloads.IS_PENDING, 1)
@@ -52,7 +52,7 @@ class MediaStoreReportExporter(
       val output = resolver.openOutputStream(uri) ?: throw IOException("MediaStore opened no stream for $uri")
       output.use { out -> File(report.archive.toString()).inputStream().use { it.copyTo(out) } }
       resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
-      ReportExport.Saved(report.fileName)
+      ReportExport.Saved(report.fileName, uri = uri.toString())
     } catch (e: Exception) {
       // Don't leave a half-written report behind in the user's files.
       runCatching { resolver.delete(uri, null, null) }

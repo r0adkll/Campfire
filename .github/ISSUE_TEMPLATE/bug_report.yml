@@ -12,7 +12,7 @@ body:
 
         1. Turn on **Collect diagnostic logs**.
         2. Make the problem happen again.
-        3. Tap **Export report**. It saves a `campfire-report-….zip` to your Downloads folder.
+        3. Tap **Export report**. It saves a `campfire-report-….zip` to your Downloads folder. On Android it also opens the share sheet, in case you want to send the file somewhere else first; close it if you don't.
         4. Attach that zip in the **Diagnostic report** section near the bottom of this form.
 
         **Report a problem** on the same screen is a shortcut: it saves the report and opens this form with your versions already filled in, so attaching the file is all that's left.

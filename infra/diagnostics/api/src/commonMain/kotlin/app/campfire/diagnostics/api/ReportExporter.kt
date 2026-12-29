@@ -16,8 +16,15 @@ sealed interface ReportExport {
   /**
    * The report is in the user's files as [fileName]: in the device's Downloads folder, or in
    * [directory] where there is no such folder.
+   *
+   * @param uri where other apps can open the saved file, on a platform that hands files to them
+   * by address; what a [ReportSharer] shares
    */
-  data class Saved(val fileName: String, val directory: String? = null) : ReportExport
+  data class Saved(
+    val fileName: String,
+    val directory: String? = null,
+    val uri: String? = null,
+  ) : ReportExport
 
   data class Failed(val cause: Throwable) : ReportExport
 }

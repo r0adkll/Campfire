@@ -231,6 +231,7 @@
   <string name="help_logs_always_on_subtitle">Always on in debug builds</string>
   <string name="help_export_title">Export report</string>
   <string name="help_export_subtitle">Save a zip of the logs and your app and device details, to attach to a bug report</string>
+  <string name="help_export_share_subtitle">Save a zip of the logs and your app and device details to Downloads, and share it from there</string>
   <string name="help_export_working">Collecting the report…</string>
   <string name="help_delete_logs_title">Delete logs</string>
   <string name="help_delete_logs_subtitle">%1$s on this device, of up to %2$s kept</string>

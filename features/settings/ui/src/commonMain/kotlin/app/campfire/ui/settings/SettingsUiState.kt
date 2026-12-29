@@ -181,6 +181,8 @@ data class DiagnosticsInfo(
   val logSizeBytes: Long,
   /** The most they will ever take up. */
   val maxLogSizeBytes: Long,
+  /** Whether exporting a report also opens the share sheet on it. */
+  val canShareReport: Boolean = false,
 )
 
 enum class HelpAction { ReportIssue, ExportReport }

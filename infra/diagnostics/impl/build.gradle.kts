@@ -29,6 +29,10 @@ kotlin {
 
     androidMain {
       dependsOn(jvmShared)
+
+      dependencies {
+        implementation(libs.androidx.activity.activity)
+      }
     }
 
     commonTest {

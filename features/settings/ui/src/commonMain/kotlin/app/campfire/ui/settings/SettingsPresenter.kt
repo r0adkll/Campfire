@@ -41,6 +41,7 @@ import app.campfire.diagnostics.api.DiagnosticReports
 import app.campfire.diagnostics.api.IssueReporter
 import app.campfire.diagnostics.api.ReportExport
 import app.campfire.diagnostics.api.ReportExporter
+import app.campfire.diagnostics.api.ReportSharer
 import app.campfire.network.reachability.NetworkMonitor
 import app.campfire.network.reachability.ServerReachability
 import app.campfire.network.reachability.WorkOffline
@@ -159,6 +160,7 @@ class SettingsPresenter(
   private val diagnosticLogs: DiagnosticLogs,
   private val diagnosticReports: DiagnosticReports,
   private val reportExporter: ReportExporter,
+  private val reportSharer: ReportSharer,
   private val issueReporter: IssueReporter,
 ) : NonPausablePresenter<SettingsUiState> {
 
@@ -386,6 +388,7 @@ class SettingsPresenter(
             logsRedacted = diagnosticLogs.redacted,
             logSizeBytes = logSizeBytes,
             maxLogSizeBytes = diagnosticLogs.maxSizeBytes,
+            canShareReport = reportSharer.isSupported,
           )
         } else {
           null
@@ -608,7 +611,12 @@ class SettingsPresenter(
             reportWorking = HelpAction.ExportReport
             scope.launch {
               try {
-                reportNotice = exportReport().toNotice()
+                val export = exportReport()
+                // The copy in the user's files is theirs to keep; the share sheet is the quick
+                // way to send it on from here. An open sheet is its own confirmation, and a
+                // toast would sit on top of the apps in it.
+                val shared = export is ReportExport.Saved && reportSharer.share(export)
+                if (!shared) reportNotice = export.toNotice()
               } finally {
                 reportWorking = null
                 logsChanged++

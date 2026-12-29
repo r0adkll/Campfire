@@ -52,6 +52,7 @@ import campfire.features.settings.ui.generated.resources.help_delete_logs_confir
 import campfire.features.settings.ui.generated.resources.help_delete_logs_empty_subtitle
 import campfire.features.settings.ui.generated.resources.help_delete_logs_subtitle
 import campfire.features.settings.ui.generated.resources.help_delete_logs_title
+import campfire.features.settings.ui.generated.resources.help_export_share_subtitle
 import campfire.features.settings.ui.generated.resources.help_export_subtitle
 import campfire.features.settings.ui.generated.resources.help_export_title
 import campfire.features.settings.ui.generated.resources.help_export_working
@@ -189,7 +190,11 @@ private fun DiagnosticsSection(
     supportingContent = {
       Text(
         stringResource(
-          if (working == HelpAction.ExportReport) Res.string.help_export_working else Res.string.help_export_subtitle,
+          when {
+            working == HelpAction.ExportReport -> Res.string.help_export_working
+            diagnostics.canShareReport -> Res.string.help_export_share_subtitle
+            else -> Res.string.help_export_subtitle
+          },
         ),
       )
     },
