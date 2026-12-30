@@ -53,7 +53,7 @@ internal class AudioOffloadController(
       channelCount = null,
       offloadSettingEnabled = true,
       equalizerEnabled = false,
-      speedTooSlow = false,
+      speedPreventsOffload = false,
       hardwareSupport = null,
     ),
   )
@@ -165,15 +165,15 @@ internal class AudioOffloadController(
   }
 
   private fun applyPreferences() {
-    val speedTooSlow = exoPlayer.playbackParameters.speed < 1f && !slowSpeedsAllowed
+    val speedPreventsOffload = exoPlayer.playbackParameters.speed < 1f && !slowSpeedsAllowed
     _diagnostics.update {
       it.copy(
         offloadSettingEnabled = settingEnabled,
         equalizerEnabled = equalizerEnabled,
-        speedTooSlow = speedTooSlow,
+        speedPreventsOffload = speedPreventsOffload,
       )
     }
-    val preferences = audioOffloadPreferences(enabled = settingEnabled && !equalizerEnabled && !speedTooSlow)
+    val preferences = audioOffloadPreferences(enabled = settingEnabled && !equalizerEnabled && !speedPreventsOffload)
     val current = exoPlayer.trackSelectionParameters
     if (current.audioOffloadPreferences == preferences) return
 

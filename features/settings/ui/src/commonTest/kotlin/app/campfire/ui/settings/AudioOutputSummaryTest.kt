@@ -20,7 +20,7 @@ class AudioOutputSummaryTest {
     channelCount = 2,
     offloadSettingEnabled = true,
     equalizerEnabled = false,
-    speedTooSlow = false,
+    speedPreventsOffload = false,
     hardwareSupport = HardwareSupport(format = true, speedChange = true, gapless = true),
   )
 
@@ -39,9 +39,9 @@ class AudioOutputSummaryTest {
   fun `decoded explains why, settings first`() {
     assertThat(playing.copy(offloadSettingEnabled = false, equalizerEnabled = true).verdict())
       .isEqualTo("Decoded here: Low-power playback is off")
-    assertThat(playing.copy(equalizerEnabled = true, speedTooSlow = true).verdict())
+    assertThat(playing.copy(equalizerEnabled = true, speedPreventsOffload = true).verdict())
       .isEqualTo("Decoded here: the equalizer is on")
-    assertThat(playing.copy(speedTooSlow = true).verdict())
+    assertThat(playing.copy(speedPreventsOffload = true).verdict())
       .isEqualTo("Decoded here: the speed is below 1x")
     assertThat(
       playing.copy(hardwareSupport = HardwareSupport(format = false, speedChange = false, gapless = false)).verdict(),

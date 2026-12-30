@@ -18,8 +18,8 @@ data class AudioOutputDiagnostics(
   val offloadSettingEnabled: Boolean,
   /** Whether the equalizer is on, which needs decoded audio. */
   val equalizerEnabled: Boolean,
-  /** Whether the playback speed is one where offloaded playback can get stuck, so it isn't used. */
-  val speedTooSlow: Boolean,
+  /** Whether the speed is below 1x, where offload isn't used unless a debug build allows it. */
+  val speedPreventsOffload: Boolean,
   /** What the hardware can do with [format]; null before any audio is played. */
   val hardwareSupport: HardwareSupport?,
 ) {

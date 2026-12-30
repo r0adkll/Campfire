@@ -35,7 +35,7 @@ class AudioOffloadControllerTest {
     player.setSpeed(1.25f)
 
     assertThat(player.offloadEnabled).isTrue()
-    assertThat(controller.diagnostics.value.speedTooSlow).isFalse()
+    assertThat(controller.diagnostics.value.speedPreventsOffload).isFalse()
   }
 
   @Test
@@ -43,12 +43,12 @@ class AudioOffloadControllerTest {
     player.setSpeed(0.9f)
 
     assertThat(player.offloadEnabled).isFalse()
-    assertThat(controller.diagnostics.value.speedTooSlow).isTrue()
+    assertThat(controller.diagnostics.value.speedPreventsOffload).isTrue()
 
     player.setSpeed(1f)
 
     assertThat(player.offloadEnabled).isTrue()
-    assertThat(controller.diagnostics.value.speedTooSlow).isFalse()
+    assertThat(controller.diagnostics.value.speedPreventsOffload).isFalse()
   }
 
   @Test
@@ -77,7 +77,7 @@ class AudioOffloadControllerTest {
     controller.setSlowSpeedsAllowed(true)
 
     assertThat(player.offloadEnabled).isTrue()
-    assertThat(controller.diagnostics.value.speedTooSlow).isFalse()
+    assertThat(controller.diagnostics.value.speedPreventsOffload).isFalse()
 
     controller.setSlowSpeedsAllowed(false)
 
