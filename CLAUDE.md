@@ -154,6 +154,7 @@ fun MyUi(state: MyUiState, modifier: Modifier = Modifier) { /* ... */ }
 - Package structure: `app.campfire.[module].[submodule]`
 - Do not add comments to dependency notations in `build.gradle.kts` files or in `gradle/libs.versions.toml` — keep dependency declarations bare. If a dependency exists for a non-obvious reason, explain it in the PR/commit message instead.
 - Do not co-sign commits.
+- Always show short commit hashes as exactly 7 characters (`git rev-parse HEAD | cut -c1-7`), matching GitHub and the in-app version info. Git's own abbreviation (`git log --oneline`, `%h`, `--short`) can be longer in this repo.
 
 ## Changelog
 
