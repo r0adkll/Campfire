@@ -44,6 +44,16 @@ interface DevSettings {
   fun observeAdaptToUnreachableServer(): StateFlow<Boolean>
 
   /**
+   * Debug-build only: when `true`, Low-power playback (audio offload) stays on at speeds below 1x,
+   * where it's normally turned off because playback can get stuck (androidx/media#3656). For
+   * testing whether a Media3 or device update fixes that.
+   * Default: `false`
+   */
+  var offloadSlowSpeeds: Boolean
+
+  fun observeOffloadSlowSpeeds(): StateFlow<Boolean>
+
+  /**
    * Observe the set of package names that have triggered skip-next / skip-previous media button
    * events on Android. Used by developer settings to surface unknown Bluetooth / remote control
    * package names so we can add them to our interception allow-list.

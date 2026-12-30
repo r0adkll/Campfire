@@ -14,6 +14,7 @@ internal fun AudioOutputDiagnostics?.verdict(): String {
     offloaded == true -> "Low-power: the audio hardware is playing it"
     !offloadSettingEnabled -> "Decoded here: Low-power playback is off"
     equalizerEnabled -> "Decoded here: the equalizer is on"
+    speedTooSlow -> "Decoded here: the speed is below 1x"
     support == null -> "Decoded here"
     !support.format -> {
       val rate = sampleRate?.let { " at $it Hz" }.orEmpty()

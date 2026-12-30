@@ -229,6 +229,7 @@ data class DeveloperSettingsInfo(
   val fakeAppUpdateAvailable: Boolean,
   val fakeAppUpdateFailDownload: Boolean,
   val adaptToUnreachableServer: Boolean,
+  val offloadSlowSpeeds: Boolean,
   val networkDiagnostics: NetworkDiagnostics,
   /** How the player is getting audio to the device, or null with no player or report. */
   val audioOutput: AudioOutputDiagnostics?,
@@ -394,6 +395,7 @@ sealed interface SettingsUiEvent : CircuitUiEvent {
     data class SessionAge(val sessionAge: Duration) : DeveloperSettingEvent
     data class HlsLargeItemThreshold(val threshold: Duration) : DeveloperSettingEvent
     data class AdaptToUnreachableServer(val enabled: Boolean) : DeveloperSettingEvent
+    data class OffloadSlowSpeeds(val enabled: Boolean) : DeveloperSettingEvent
     data class ShowWidgetPinningChange(val enabled: Boolean) : DeveloperSettingEvent
     data class FakeAppUpdateAvailable(val enabled: Boolean) : DeveloperSettingEvent
     data class FakeAppUpdateFailDownload(val enabled: Boolean) : DeveloperSettingEvent

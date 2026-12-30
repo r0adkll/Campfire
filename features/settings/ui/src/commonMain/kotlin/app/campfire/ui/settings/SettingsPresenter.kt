@@ -290,6 +290,7 @@ class SettingsPresenter(
     val fakeAppUpdateAvailable by remember { devSettings.observeFakeAppUpdateAvailable() }.collectAsState()
     val fakeAppUpdateFailDownload by remember { devSettings.observeFakeAppUpdateFailDownload() }.collectAsState()
     val adaptToUnreachableServer by remember { devSettings.observeAdaptToUnreachableServer() }.collectAsState()
+    val offloadSlowSpeeds by remember { devSettings.observeOffloadSlowSpeeds() }.collectAsState()
     val reachability by remember { serverReachability.status }.collectAsState()
     val network by remember { networkMonitor.snapshot }.collectAsState()
     val audioOutput by remember {
@@ -425,6 +426,7 @@ class SettingsPresenter(
         fakeAppUpdateAvailable = fakeAppUpdateAvailable,
         fakeAppUpdateFailDownload = fakeAppUpdateFailDownload,
         adaptToUnreachableServer = adaptToUnreachableServer,
+        offloadSlowSpeeds = offloadSlowSpeeds,
         networkDiagnostics = NetworkDiagnostics(
           reachability = reachability,
           inRange = inRange,
@@ -657,6 +659,8 @@ class SettingsPresenter(
             devSettings.hlsLargeItemThreshold = event.threshold
           is SettingsUiEvent.DeveloperSettingEvent.AdaptToUnreachableServer ->
             devSettings.adaptToUnreachableServer = event.enabled
+          is SettingsUiEvent.DeveloperSettingEvent.OffloadSlowSpeeds ->
+            devSettings.offloadSlowSpeeds = event.enabled
           is SettingsUiEvent.DeveloperSettingEvent.ShowWidgetPinningChange ->
             appStateSettings.hasShownWidgetPinning = event.enabled
           is SettingsUiEvent.DeveloperSettingEvent.EnableDeveloperMode -> devSettings.developerModeEnabled = true
