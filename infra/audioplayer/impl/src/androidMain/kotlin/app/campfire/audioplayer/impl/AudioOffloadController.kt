@@ -182,7 +182,9 @@ internal class AudioOffloadController(
       .build()
 
     val leavingOffload = preferences.audioOffloadMode == AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
-    if (leavingOffload && isPlayingOffloaded && exoPlayer.playbackState != Player.STATE_IDLE) {
+    // Seeking once playback has ended would end it, and finish the book, a second time
+    val canFlush = exoPlayer.playbackState != Player.STATE_IDLE && exoPlayer.playbackState != Player.STATE_ENDED
+    if (leavingOffload && isPlayingOffloaded && canFlush) {
       // A seek in place flushes the renderer and audio sink, so the decoded output starts clean
       // instead of stalling behind the offloaded track it replaces
       exoPlayer.seekTo(exoPlayer.currentMediaItemIndex, exoPlayer.currentPosition)

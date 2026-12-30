@@ -71,6 +71,17 @@ class AudioOffloadControllerTest {
   }
 
   @Test
+  fun `slowing down after playback ended doesn't seek`() {
+    player.startTrack(offload = true)
+    player.playbackState = Player.STATE_ENDED
+
+    player.setSpeed(0.9f)
+
+    assertThat(player.offloadEnabled).isFalse()
+    assertThat(player.seeks).isEmpty()
+  }
+
+  @Test
   fun `allowing slow speeds offloads below 1x`() {
     player.setSpeed(0.9f)
 
@@ -102,6 +113,7 @@ class AudioOffloadControllerTest {
 @UnstableApi
 private class FakeExoPlayer {
 
+  var playbackState = Player.STATE_READY
   val seeks = mutableListOf<Pair<Int, Long>>()
   val offloadEnabled: Boolean
     get() = trackSelection.audioOffloadPreferences.audioOffloadMode == AUDIO_OFFLOAD_MODE_ENABLED
@@ -121,7 +133,7 @@ private class FakeExoPlayer {
       "getTrackSelectionParameters" -> return@newProxyInstance trackSelection
       "setTrackSelectionParameters" -> trackSelection = args[0] as TrackSelectionParameters
       "getPlaybackParameters" -> return@newProxyInstance playbackParameters
-      "getPlaybackState" -> return@newProxyInstance Player.STATE_READY
+      "getPlaybackState" -> return@newProxyInstance playbackState
       "getCurrentMediaItemIndex" -> return@newProxyInstance 2
       "getCurrentPosition" -> return@newProxyInstance 5_000L
       "seekTo" -> seeks += args[0] as Int to args[1] as Long
