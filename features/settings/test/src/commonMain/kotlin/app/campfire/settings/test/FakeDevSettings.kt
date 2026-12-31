@@ -40,6 +40,12 @@ class FakeDevSettings : DevSettings {
     set(value) { _adaptToUnreachableServer.value = value }
   override fun observeAdaptToUnreachableServer(): StateFlow<Boolean> = _adaptToUnreachableServer.asStateFlow()
 
+  private val _offloadSlowSpeeds = MutableStateFlow(false)
+  override var offloadSlowSpeeds: Boolean
+    get() = _offloadSlowSpeeds.value
+    set(value) { _offloadSlowSpeeds.value = value }
+  override fun observeOffloadSlowSpeeds(): StateFlow<Boolean> = _offloadSlowSpeeds.asStateFlow()
+
   private val _mediaButtonPackages = MutableStateFlow<Set<String>>(emptySet())
   override fun observeMediaButtonPackages(): StateFlow<Set<String>> = _mediaButtonPackages.asStateFlow()
   override fun recordMediaButtonPackage(packageName: String) {

@@ -16,7 +16,8 @@ interface PlaybackSettings {
 
   /**
    * When true (the default), Android hands supported audio to the device's audio hardware to decode
-   * and play ("offload"), so the CPU can sleep while a book plays. Never while the equalizer is on.
+   * and play ("offload"), so the CPU can sleep while a book plays. Never while the equalizer is on
+   * or the speed is below 1x.
    */
   var audioOffloadEnabled: Boolean
   fun observeAudioOffloadEnabled(): StateFlow<Boolean>

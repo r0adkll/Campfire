@@ -100,6 +100,22 @@ internal fun DeveloperPane(
         },
       )
 
+      if (state.applicationInfo.debugBuild) {
+        SwitchSetting(
+          value = state.developerSettings.offloadSlowSpeeds,
+          onValueChange = {
+            state.eventSink(DeveloperSettingEvent.OffloadSlowSpeeds(it))
+          },
+          headlineContent = { Text("Low-power playback below 1x") },
+          supportingContent = {
+            Text(
+              "Normally off below 1x because playback can get stuck (androidx/media#3656). Turn on " +
+                "to test a Media3 fix.",
+            )
+          },
+        )
+      }
+
       Header(
         title = { Text("Network") },
       )
