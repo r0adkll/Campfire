@@ -97,6 +97,15 @@ class EbookDownloaderTest {
   }
 
   @Test
+  fun observe_afterARestart_ignoresADownloadCutShort() = runTest {
+    val partial = fixture.downloaded("$ITEM.epub.part")
+    SystemFileSystem.createDirectories(partial.parent!!)
+    SystemFileSystem.sink(partial).buffered().use { it.write(BOOK) }
+
+    assertThat(fixture.downloader().observe(setOf(ebook)).first()).isEmpty()
+  }
+
+  @Test
   fun aDownload_keepsTheTimeItFinished_afterARestart() = runTest {
     // Opened first, so the download moves a file written today rather than at the clock's time
     val files = fixture.files()
