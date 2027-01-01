@@ -50,5 +50,11 @@ kotlin {
         implementation(projects.infra.securesettings)
       }
     }
+
+    jvmMain {
+      dependencies {
+        implementation(projects.infra.securesettings)
+      }
+    }
   }
 }

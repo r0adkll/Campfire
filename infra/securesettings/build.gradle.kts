@@ -28,5 +28,11 @@ kotlin {
         implementation(libs.androidx.security.crypto)
       }
     }
+
+    jvmMain {
+      dependencies {
+        implementation(libs.jna)
+      }
+    }
   }
 }
