@@ -6,6 +6,8 @@ package app.campfire.covers.impl
 import app.campfire.core.coroutines.DispatcherProvider
 import app.campfire.core.di.AppScope
 import app.campfire.core.model.LibraryItemId
+import app.campfire.core.util.isSafeFileNameSegment
+import app.campfire.core.util.requireSafeFileNameSegment
 import app.campfire.covers.api.OfflineCover
 import app.campfire.covers.api.OfflineCovers
 import dev.zacsweers.metro.ContributesBinding
@@ -58,6 +60,7 @@ class FileOfflineCovers(
     covers.remove(itemId)?.let { SystemFileSystem.delete(Path(it.path), mustExist = false) }
   }
 
+
   private suspend fun <T> withCovers(block: (MutableMap<LibraryItemId, OfflineCover>) -> T): T =
     withContext(dispatcherProvider.io) {
       mutex.withLock {
@@ -78,10 +81,14 @@ class FileOfflineCovers(
       }
       val itemId = name.substringBeforeLast('.')
       val timestamp = name.substringAfterLast('.').toLongOrNull()
-      val cover = OfflineCover(file.toString(), timestamp?.takeIf { it > 0 })
+      if (!isSafeFileNameSegment(itemId) || timestamp == null || timestamp < 0) {
+        SystemFileSystem.delete(file, mustExist = false)
+        return@forEach
+      }
+      val cover = OfflineCover(file.toString(), timestamp.takeIf { it > 0 })
       val existing = loaded.put(itemId, cover)
       // Only one should be left, but if a delete was cut short keep the newest
-      if (existing != null && (existing.timestamp ?: 0) > (timestamp ?: 0)) {
+      if (existing != null && (existing.timestamp ?: 0) > timestamp) {
         loaded[itemId] = existing
         SystemFileSystem.delete(file, mustExist = false)
       } else if (existing != null) {
@@ -92,6 +99,9 @@ class FileOfflineCovers(
   }
 }
 
-private fun fileName(itemId: LibraryItemId, timestamp: Long?) = "$itemId.${timestamp ?: 0}"
+private fun fileName(itemId: LibraryItemId, timestamp: Long?): String {
+  val safeId = requireSafeFileNameSegment(itemId, "item id")
+  return "$safeId.${timestamp ?: 0}"
+}
 
 private const val PART_SUFFIX = ".part"

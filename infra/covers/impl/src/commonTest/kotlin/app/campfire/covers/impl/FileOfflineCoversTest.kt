@@ -11,6 +11,7 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -81,6 +82,32 @@ class FileOfflineCoversTest {
     assertThat(covers.itemIds()).containsExactlyInAnyOrder("li_2")
     assertThat(covers.get("li_2")!!.timestamp).isEqualTo(7L)
     assertThat(SystemFileSystem.list(root).map { it.name }).containsExactlyInAnyOrder("li_2.7")
+  }
+
+  @Test
+  fun savingAnUnsafeItemId_isRejected() = runTest {
+    val covers = covers()
+
+    listOf("", ".", "..", "../escape", "li/1", "li\\1", "li 1").forEach { itemId ->
+      assertFailsWith<IllegalArgumentException> {
+        covers.save(itemId, timestamp = 5, bytes = COVER)
+      }
+    }
+
+    assertThat(SystemFileSystem.exists(root)).isFalse()
+  }
+
+  @Test
+  fun loadingSkipsFilesWithUnsafeNames() = runTest {
+    SystemFileSystem.createDirectories(root)
+    SystemFileSystem.sink(Path(root, "li_1.5")).buffered().use { it.write(COVER) }
+    SystemFileSystem.sink(Path(root, "..bad.5")).buffered().use { it.write(COVER) }
+    SystemFileSystem.sink(Path(root, "li..5")).buffered().use { it.write(COVER) }
+
+    val covers = covers()
+
+    assertThat(covers.itemIds()).containsExactlyInAnyOrder("li_1")
+    assertThat(SystemFileSystem.list(root).map { it.name }).containsExactlyInAnyOrder("li_1.5")
   }
 
   private fun Path.readBytes() = SystemFileSystem.source(this).buffered().use { it.readByteArray() }
