@@ -6,6 +6,7 @@ package app.campfire.audioplayer.impl
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.Format
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.common.util.UnstableApi
@@ -27,7 +28,9 @@ import kotlinx.coroutines.flow.update
  *
  * Offload is only used where the hardware can also change playback speed and play gapless, so
  * neither stops working, and never while the equalizer is on: its effects work on decoded audio,
- * so they can't process an offloaded stream.
+ * so they can't process an offloaded stream. Nor below 1x speed, where offloaded playback can get
+ * stuck flipping between playing and buffering (androidx/media#3656); [setSlowSpeedsAllowed] lifts
+ * that to test fixes for it.
  *
  * Switching to decoded audio mid-playback needs care. Effects created on an offloaded session fail,
  * and the decoded output that replaces it can stall (Media3 then reports the player stuck). So when
@@ -50,6 +53,7 @@ internal class AudioOffloadController(
       channelCount = null,
       offloadSettingEnabled = true,
       equalizerEnabled = false,
+      speedPreventsOffload = false,
       hardwareSupport = null,
     ),
   )
@@ -59,12 +63,20 @@ internal class AudioOffloadController(
 
   private var settingEnabled = true
   private var equalizerEnabled = false
+  private var slowSpeedsAllowed = false
 
   /** The audio track the player is playing to, if any. */
   private var audioTrack: AudioSink.AudioTrackConfig? = null
   private var pendingUntilDecoded: (() -> Unit)? = null
 
   init {
+    exoPlayer.addListener(
+      object : Player.Listener {
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+          applyPreferences()
+        }
+      },
+    )
     exoPlayer.addAnalyticsListener(
       object : AnalyticsListener {
         override fun onAudioTrackInitialized(
@@ -73,7 +85,9 @@ internal class AudioOffloadController(
         ) {
           audioTrack = audioTrackConfig
           _diagnostics.update { it.copy(offloaded = audioTrackConfig.offload) }
-          bark { "Audio track initialized (offload=${audioTrackConfig.offload})" }
+          bark {
+            "Audio track initialized (offload=${audioTrackConfig.offload}, speed=${exoPlayer.playbackParameters.speed})"
+          }
           if (!audioTrackConfig.offload) {
             pendingUntilDecoded?.let { block ->
               pendingUntilDecoded = null
@@ -131,6 +145,12 @@ internal class AudioOffloadController(
     applyPreferences()
   }
 
+  /** Whether to offload below 1x speed too, despite the stalls. */
+  fun setSlowSpeedsAllowed(allowed: Boolean) {
+    slowSpeedsAllowed = allowed
+    applyPreferences()
+  }
+
   /**
    * Runs [block] now if the audio is decoded here (or nothing is playing), otherwise once the
    * offloaded output has been replaced by a decoded one. Only the latest block is kept.
@@ -145,8 +165,15 @@ internal class AudioOffloadController(
   }
 
   private fun applyPreferences() {
-    _diagnostics.update { it.copy(offloadSettingEnabled = settingEnabled, equalizerEnabled = equalizerEnabled) }
-    val preferences = audioOffloadPreferences(enabled = settingEnabled && !equalizerEnabled)
+    val speedPreventsOffload = exoPlayer.playbackParameters.speed < 1f && !slowSpeedsAllowed
+    _diagnostics.update {
+      it.copy(
+        offloadSettingEnabled = settingEnabled,
+        equalizerEnabled = equalizerEnabled,
+        speedPreventsOffload = speedPreventsOffload,
+      )
+    }
+    val preferences = audioOffloadPreferences(enabled = settingEnabled && !equalizerEnabled && !speedPreventsOffload)
     val current = exoPlayer.trackSelectionParameters
     if (current.audioOffloadPreferences == preferences) return
 
@@ -155,7 +182,9 @@ internal class AudioOffloadController(
       .build()
 
     val leavingOffload = preferences.audioOffloadMode == AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
-    if (leavingOffload && isPlayingOffloaded && exoPlayer.playbackState != Player.STATE_IDLE) {
+    // Seeking once playback has ended would end it, and finish the book, a second time
+    val canFlush = exoPlayer.playbackState != Player.STATE_IDLE && exoPlayer.playbackState != Player.STATE_ENDED
+    if (leavingOffload && isPlayingOffloaded && canFlush) {
       // A seek in place flushes the renderer and audio sink, so the decoded output starts clean
       // instead of stalling behind the offloaded track it replaces
       exoPlayer.seekTo(exoPlayer.currentMediaItemIndex, exoPlayer.currentPosition)

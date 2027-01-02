@@ -8,6 +8,17 @@ body:
       value: |
         Thanks for taking the time to file a bug report! Please fill out the sections below so we can reproduce and fix the issue quickly.
 
+        **A diagnostic report is the quickest way to a fix.** In Campfire, open **Settings → Help & feedback**, then:
+
+        1. Turn on **Collect diagnostic logs**.
+        2. Make the problem happen again.
+        3. Tap **Export report**. It saves a `campfire-report-….zip` to your Downloads folder. On Android it also opens the share sheet, in case you want to send the file somewhere else first; close it if you don't.
+        4. Attach that zip in the **Diagnostic report** section near the bottom of this form.
+
+        **Report a problem** on the same screen is a shortcut: it saves the report and opens this form with your versions already filled in, so attaching the file is all that's left.
+
+        The logs have server addresses and sign-in tokens removed, but they do name the books and podcasts you listen to, and issues are public, so look through the report before you attach it. Help & feedback is on Android and desktop; if you don't see it, update Campfire first.
+
   - type: checkboxes
     id: preflight
     attributes:
@@ -114,10 +125,10 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Logs, screenshots, or screen recordings
+      label: Diagnostic report, screenshots, or screen recordings
       description: |
-        Drag and drop any relevant logs, screenshots, or recordings. On Android, you can shake the device to report a bug with logs attached.
-      placeholder: Paste logs in a code block or attach files.
+        Drag and drop your diagnostic report here (the `campfire-report-….zip` from Settings → Help & feedback → Export report; see the top of this form), along with any screenshots or recordings.
+      placeholder: Drag the report zip and any other files onto this box.
     validations:
       required: false
 

@@ -49,6 +49,11 @@ class DevSettingsImpl(
 
   override fun observeAdaptToUnreachableServer(): StateFlow<Boolean> = adaptToUnreachableServerProperty.observe()
 
+  private val offloadSlowSpeedsProperty = booleanSetting(KEY_OFFLOAD_SLOW_SPEEDS, false)
+  override var offloadSlowSpeeds: Boolean by offloadSlowSpeedsProperty
+
+  override fun observeOffloadSlowSpeeds(): StateFlow<Boolean> = offloadSlowSpeedsProperty.observe()
+
   private val mediaButtonPackagesProperty = customSetting(
     key = KEY_MEDIA_BUTTON_PACKAGES,
     defaultValue = emptySet(),
@@ -88,6 +93,7 @@ internal const val KEY_DEVELOPER_MODE = "pref_developer_mode_enabled"
 internal const val KEY_SESSION_AGE = "pref_dev_setting_session_age"
 internal const val KEY_HLS_LARGE_ITEM_THRESHOLD = "pref_dev_setting_hls_large_item_threshold"
 internal const val KEY_ADAPT_TO_UNREACHABLE_SERVER = "pref_dev_setting_adapt_to_unreachable_server"
+internal const val KEY_OFFLOAD_SLOW_SPEEDS = "pref_dev_setting_offload_slow_speeds"
 internal const val KEY_MEDIA_BUTTON_PACKAGES = "pref_dev_setting_media_button_packages"
 internal const val KEY_FAKE_APP_UPDATE_AVAILABLE = "pref_dev_setting_fake_app_update_available"
 internal const val KEY_FAKE_APP_UPDATE_FAIL_DOWNLOAD = "pref_dev_setting_fake_app_update_fail_download"

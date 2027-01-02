@@ -20,6 +20,7 @@ kotlin {
         implementation(projects.features.sessions.api)
         implementation(projects.infra.whatsNew.api)
         implementation(projects.infra.audioplayer.api)
+        implementation(projects.infra.diagnostics.api)
         implementation(projects.infra.offline.api)
         implementation(projects.infra.updates.api)
         implementation(projects.infra.shake)

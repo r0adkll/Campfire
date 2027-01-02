@@ -12,6 +12,7 @@ import app.campfire.core.app.ApplicationInfo
 import app.campfire.core.app.BuildCommit
 import app.campfire.core.app.Flavor
 import app.campfire.core.di.AppScope
+import app.campfire.logging.FileLogging
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -43,6 +44,7 @@ interface AndroidAppComponent : SharedAppComponent {
       manufacturer = Build.MANUFACTURER,
       model = Build.MODEL,
       sdkVersion = Build.VERSION.SDK_INT,
+      osRelease = Build.VERSION.RELEASE,
       buildCommit = BuildCommit.fromBuildConfig(
         BuildConfig.COMMIT_TIME,
         BuildConfig.COMMIT_SHA,
@@ -53,6 +55,13 @@ interface AndroidAppComponent : SharedAppComponent {
 
   @DependencyGraph.Factory
   fun interface Factory {
-    fun create(@Provides application: Application): AndroidAppComponent
+    /**
+     * @param fileLogging the app's log file, created by the application before this graph so
+     *   it can collect while the graph is built
+     */
+    fun create(
+      @Provides application: Application,
+      @Provides fileLogging: FileLogging,
+    ): AndroidAppComponent
   }
 }

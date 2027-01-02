@@ -11,6 +11,8 @@ import app.campfire.core.app.ApplicationInfo
 import app.campfire.core.app.BuildCommit
 import app.campfire.core.app.Flavor
 import app.campfire.core.di.AppScope
+import app.campfire.logging.FileLogging
+import app.campfire.logging.desktopFileLogging
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -44,6 +46,10 @@ interface DesktopApplicationComponent : SharedAppComponent {
       applicationDir = ".config/Campfire",
     )
   }
+
+  /** The app's log file, started in `main` before this graph so it can collect while the graph is built. */
+  @Provides
+  fun provideFileLogging(): FileLogging = desktopFileLogging()
 
   @Provides
   fun provideDensity(): Density = Density(density = 1f) // FIXME

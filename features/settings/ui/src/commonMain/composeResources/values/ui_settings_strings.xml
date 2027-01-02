@@ -21,6 +21,9 @@
   <string name="setting_about_subtitle">Developer, attributions, and version</string>
   <string name="setting_providers_title">Book Info</string>
   <string name="setting_providers_subtitle">Community ratings, reviews &amp; sources</string>
+  <string name="setting_help_title">Help &amp; feedback</string>
+  <string name="setting_help_subtitle">Ask a question, report a problem, diagnostic logs</string>
+
   <string name="setting_developer_title">Developer</string>
   <string name="setting_developer_subtitle">Debug, Troubleshooting, and other</string>
 
@@ -114,7 +117,7 @@
   <string name="setting_playback_mp3seeking_title">Enable MP3 index seeking</string>
   <string name="setting_playback_mp3seeking_subtitle">Improve the accuracy of seeking in variable bitrate MP3s</string>
   <string name="setting_playback_offload_title">Low-power playback</string>
-  <string name="setting_playback_offload_subtitle">Let your phone's audio hardware play books, so they use less battery. Not used while the equalizer is on</string>
+  <string name="setting_playback_offload_subtitle">Let your phone's audio hardware play books, so they use less battery. Not used while the equalizer is on or at speeds below 1x</string>
   <string name="setting_playback_track_reset_title">Track reset threshold</string>
   <string name="setting_playback_track_reset_subtitle">How far into a track that skip previous will just restart it</string>
   <string name="setting_playback_remote_skip_title">Bluetooth next/prev skips chapters</string>
@@ -214,6 +217,34 @@
   <string name="about_attributions_title">Open source attributions</string>
   <string name="about_changelog_title">Changelog</string>
   <string name="about_version_title">Version</string>
+
+  <!-- Help & feedback -->
+  <string name="help_header_support">Get help</string>
+  <string name="help_ask_community_title">Ask the community</string>
+  <string name="help_ask_community_subtitle">Questions and ideas, in Campfire's discussions on GitHub</string>
+  <string name="help_report_issue_title">Report a problem</string>
+  <string name="help_report_issue_subtitle">Opens a GitHub issue with your app, device and server versions filled in</string>
+  <string name="help_report_issue_with_logs_subtitle">Opens a GitHub issue with your versions filled in, and saves a diagnostic report to attach to it</string>
+  <string name="help_header_diagnostics">Diagnostic logs</string>
+  <string name="help_logs_title">Collect diagnostic logs</string>
+  <string name="help_logs_subtitle">Keep a detailed log of what Campfire does, to track down a problem. It stays on this device until you export it.</string>
+  <string name="help_logs_always_on_subtitle">Always on in debug builds</string>
+  <string name="help_export_title">Export report</string>
+  <string name="help_export_subtitle">Save a zip of the logs and your app and device details, to attach to a bug report</string>
+  <string name="help_export_share_subtitle">Save a zip of the logs and your app and device details to Downloads, and share it from there</string>
+  <string name="help_export_working">Collecting the report…</string>
+  <string name="help_delete_logs_title">Delete logs</string>
+  <string name="help_delete_logs_subtitle">%1$s on this device, of up to %2$s kept</string>
+  <string name="help_delete_logs_empty_subtitle">Nothing collected yet</string>
+  <string name="help_delete_logs_confirm_title">Delete the logs?</string>
+  <string name="help_delete_logs_confirm_text">Everything collected so far is deleted from this device. If you are tracking down a problem, export a report first.</string>
+  <string name="help_delete_logs_confirm_action">Delete</string>
+  <string name="help_delete_logs_cancel_action">Cancel</string>
+  <string name="help_privacy_note_unredacted">This build leaves server addresses and sign-in tokens in its logs. Don't share a report from it publicly.</string>
+  <string name="help_privacy_note">Server addresses and sign-in tokens are removed from the logs as they are written. They still name the books and podcasts you listen to, and anything you attach to a GitHub issue is public, so look through a report before you share it.</string>
+  <string name="help_notice_saved">Report saved to Downloads</string>
+  <string name="help_notice_saved_to">Report saved to %1$s</string>
+  <string name="help_notice_failed">Couldn't save the report</string>
   <string name="build_info_copy_action">Copy build info</string>
   <string name="build_info_copied">Copied to clipboard</string>
   <string name="build_info_clip_label">Campfire build info</string>
