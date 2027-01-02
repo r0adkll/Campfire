@@ -32,6 +32,6 @@ Audiobookshelf requires the mobile redirect URI to be explicitly allowed.
 
 1. Campfire calls Audiobookshelf's `/auth/openid` endpoint to retrieve the OAuth provider's authorization URL.
 2. The user is taken to the OAuth provider's login page in a browser tab.
-3. After a successful login, the provider redirects to `campfireaudiobooks://oauth` with an authorization code.
+3. After a successful login, the provider redirects back to Audiobookshelf (`/auth/openid/mobile-redirect`), which then forwards the browser to `campfireaudiobooks://oauth` with an authorization code.
 4. Android's intent filter routes that URI back to Campfire.
 5. Campfire exchanges the code for access and refresh tokens via Audiobookshelf.
