@@ -51,6 +51,7 @@ import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlin.concurrent.Volatile
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.json.Json
 
 private const val AUDIO_PLAYER_CONNECT_TIMEOUT_MILLIS = 8_000L
@@ -382,19 +383,39 @@ internal fun userBearerAuthProvider(
       // Pin the user for the whole refresh: the session can end or switch while the refresh
       // request is in flight, and the rotated token belongs to the user it was issued for.
       val user = userSessionManager.current.user ?: return@refreshTokens null
-      val tokens = accountManager.getToken(user.id)
+      val sentAccessToken = response.request.headers[HttpHeaders.Authorization]?.removePrefix("Bearer ")
+
+      // Credential storage can refuse a read or a write (the iOS keychain while the device is
+      // locked). The pair this provider holds is then the only usable copy: one it was sent but
+      // couldn't store, or the stored one it can't read back right now.
+      val heldTokens = oldTokens?.takeIf { it.accessToken == sentAccessToken }
+      val tokens = try {
+        accountManager.getToken(user.id)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        bark("KtorClient", LogPriority.ERROR, throwable = e) { "Unable to read the stored tokens" }
+        // Without a refresh token to send, the server would reject the refresh and that would
+        // sign the user out, so only go on with the pair held in memory.
+        if (heldTokens == null) return@refreshTokens oldTokens
+        null
+      }
+      val unstoredTokens = heldTokens?.takeIf { tokens?.accessToken != sentAccessToken }
 
       // Clients sharing this provider keep their own record of which requests predate a
       // refresh, so one can see a 401 for a token another has already rotated. Retry with the
       // stored token instead of spending its refresh token on a second rotation.
-      val sentAccessToken = response.request.headers[HttpHeaders.Authorization]?.removePrefix("Bearer ")
-      if (tokens != null && sentAccessToken != null && sentAccessToken != tokens.accessToken) {
+      if (
+        unstoredTokens == null && tokens != null &&
+        sentAccessToken != null && sentAccessToken != tokens.accessToken
+      ) {
         return@refreshTokens tokens.asBearerTokens()
       }
 
+      val refreshToken = if (unstoredTokens != null) unstoredTokens.refreshToken else tokens?.refreshToken
       val newTokenResponse = client.post {
         url("${cleanServerUrl(user.serverUrl)}/auth/refresh")
-        tokens?.refreshToken?.let {
+        refreshToken?.let {
           header(HttpHeaders.RefreshToken, it)
         }
         markAsRefreshTokenRequest()
@@ -404,28 +425,37 @@ internal fun userBearerAuthProvider(
       }
 
       return@refreshTokens if (newTokenResponse.status.isSuccess()) {
-        try {
-          val newToken = newTokenResponse.body<RefreshResponse>().asAbsToken()
-          if (newToken != null) {
-            accountManager.updateToken(user.id, newToken)
-            // The pair is stored for the user it was issued to. If the session moved to another
-            // account meanwhile, don't hand it to the provider to cache for that account.
-            newToken.asBearerTokens().takeIf { userSessionManager.current.userId == user.id }
-          } else {
-            bark("KtorClient", LogPriority.ERROR) { "No valid tokens in response, requiring authentication…" }
-            accountManager.invalidateAccount(user)
-            null
-          }
+        val newToken = try {
+          newTokenResponse.body<RefreshResponse>().asAbsToken()
         } catch (e: Exception) {
           bark("KtorClient", LogPriority.ERROR) { "Something went wrong trying to parse refresh token response" }
+          return@refreshTokens null
+        }
+        if (newToken != null) {
+          try {
+            accountManager.updateToken(user.id, newToken)
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            // The server has already rotated the pair, so the stored one is spent. Carry on with
+            // the new pair in memory rather than dropping it: requests keep working for as long
+            // as it lasts, where falling back to the stored pair would sign the user out.
+            bark("KtorClient", LogPriority.ERROR, throwable = e) { "Unable to store the refreshed tokens" }
+          }
+          // The pair is stored for the user it was issued to. If the session moved to another
+          // account meanwhile, don't hand it to the provider to cache for that account.
+          newToken.asBearerTokens().takeIf { userSessionManager.current.userId == user.id }
+        } else {
+          bark("KtorClient", LogPriority.ERROR) { "No valid tokens in response, requiring authentication…" }
+          accountManager.invalidateAccount(user)
           null
         }
       } else {
         bark("KtorClient", LogPriority.ERROR) { "[${newTokenResponse.status}] Refresh token request failed!" }
-        if (
-          newTokenResponse.status == HttpStatusCode.Unauthorized ||
-          newTokenResponse.status == HttpStatusCode.Forbidden
-        ) {
+        // The server answers every refresh it rejects with a 401. Anything else, a 403 included,
+        // comes from something in front of it (an access proxy, a firewall challenge) and says
+        // nothing about the refresh token, so it must not sign the user out.
+        if (newTokenResponse.status == HttpStatusCode.Unauthorized) {
           accountManager.invalidateAccount(user)
         }
         null

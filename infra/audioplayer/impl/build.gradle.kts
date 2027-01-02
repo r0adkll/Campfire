@@ -90,6 +90,7 @@ kotlin {
         api(libs.media3.exoplayer)
 
         implementation(projects.infra.covers.api)
+        implementation(projects.infra.diagnostics.api)
 
         implementation(projects.features.search.api)
 

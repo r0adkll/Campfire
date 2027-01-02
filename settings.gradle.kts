@@ -127,11 +127,16 @@ include(
   ":infra:whats-new:impl",
   ":infra:whats-new:test",
   ":infra:whats-new:ui",
+  ":infra:logging",
   ":infra:tracing",
   ":infra:securesettings",
   ":infra:socket:api",
   ":infra:socket:impl",
   ":infra:socket:test",
+)
+include(
+  ":infra:diagnostics:api",
+  ":infra:diagnostics:impl",
 )
 include(
   ":infra:covers:api",

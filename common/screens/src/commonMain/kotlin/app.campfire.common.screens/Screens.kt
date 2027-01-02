@@ -169,6 +169,7 @@ data class SettingsScreen(
     AndroidAuto,
     Updates,
     About,
+    Help,
     Developer,
   }
 }

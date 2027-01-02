@@ -38,6 +38,7 @@ import app.campfire.core.logging.bark
 import app.campfire.core.navigation.DeepLink
 import app.campfire.di.DesktopApplicationComponent
 import app.campfire.di.WindowComponent
+import app.campfire.logging.desktopFileLogging
 import app.campfire.sessions.ui.player.LocalMiniPlayerHost
 import app.campfire.sessions.ui.player.MiniPlayerHost
 import dev.zacsweers.metro.createGraph
@@ -52,8 +53,11 @@ import kotlinx.coroutines.launch
 
 @Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST", "USELESS_CAST", "KotlinRedundantDiagnosticSuppress")
 fun main() = application {
-  // Desktop only logs to local stdout — keep raw URLs readable for development.
-  LogRedaction.enabled = false
+  // Debug builds keep raw URLs readable for development. Everything else redacts them: the log
+  // file the user can turn on in settings is meant to be attached to a public bug report.
+  LogRedaction.enabled = !BuildConfig.DEBUG
+  // Before the graph is built, so startup lines land in the log file too.
+  desktopFileLogging()
   Heartwood.grow(
     object : Heartwood.Bark {
       override fun log(priority: LogPriority, tag: String?, extras: Extras?, message: () -> String) {

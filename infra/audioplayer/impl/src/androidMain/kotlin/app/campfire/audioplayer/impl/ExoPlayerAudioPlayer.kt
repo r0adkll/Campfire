@@ -45,6 +45,7 @@ import app.campfire.audioplayer.model.Metadata
 import app.campfire.audioplayer.model.PlaybackTimer
 import app.campfire.audioplayer.model.RunningTimer
 import app.campfire.audioplayer.model.profileOrNull
+import app.campfire.core.app.ApplicationInfo
 import app.campfire.core.audio.EqualizerProfile
 import app.campfire.core.extensions.seconds
 import app.campfire.core.logging.Cork
@@ -56,6 +57,7 @@ import app.campfire.core.toast.GlobalToaster
 import app.campfire.core.toast.Toast
 import app.campfire.crashreporting.CrashReporter
 import app.campfire.infra.audioplayer.impl.R
+import app.campfire.settings.api.DevSettings
 import app.campfire.settings.api.EqualizerSettings
 import app.campfire.settings.api.PlaybackSettings
 import dev.zacsweers.metro.Inject
@@ -89,6 +91,8 @@ class ExoPlayerAudioPlayer(
   private val sleepTimerManagerFactory: SleepTimerManager.Factory,
   private val playbackHistoryRecorder: PlaybackHistoryRecorder,
   private val castController: CastController,
+  private val devSettings: DevSettings,
+  private val applicationInfo: ApplicationInfo,
   private val mediaSourceFactory: MediaSource.Factory = DefaultMediaSourceFactory(context),
   private val remotePlayerFactory: RemotePlayerFactory = RemotePlayerFactory.NoOp,
   private val streamingCacheEvictor: StreamingCacheEvictor = StreamingCacheEvictor { },
@@ -110,6 +114,8 @@ class ExoPlayerAudioPlayer(
     private val playbackHistoryRecorder: PlaybackHistoryRecorder,
     private val castController: CastController,
     private val streamingCacheEvictor: StreamingCacheEvictor,
+    private val devSettings: DevSettings,
+    private val applicationInfo: ApplicationInfo,
     // Defaults to NoOp when the optional :infra:audioplayer:cast module isn't in this build.
     private val remotePlayerFactory: RemotePlayerFactory = RemotePlayerFactory.NoOp,
   ) {
@@ -123,6 +129,8 @@ class ExoPlayerAudioPlayer(
         playbackHistoryRecorder = playbackHistoryRecorder,
         sleepTimerManagerFactory = sleepTimerManagerFactory,
         castController = castController,
+        devSettings = devSettings,
+        applicationInfo = applicationInfo,
         remotePlayerFactory = remotePlayerFactory,
         streamingCacheEvictor = streamingCacheEvictor,
       )
@@ -170,6 +178,11 @@ class ExoPlayerAudioPlayer(
   init {
     scope.launch {
       settings.observeAudioOffloadEnabled().collect { audioOffload.setSettingEnabled(it) }
+    }
+    if (applicationInfo.debugBuild) {
+      scope.launch {
+        devSettings.observeOffloadSlowSpeeds().collect { audioOffload.setSlowSpeedsAllowed(it) }
+      }
     }
     // Follow skip-time changes made while this player is alive, not just the values at creation
     scope.launch {

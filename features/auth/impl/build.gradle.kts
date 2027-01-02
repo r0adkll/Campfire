@@ -34,6 +34,7 @@ kotlin {
       dependencies {
         implementation(libs.bundles.test.common)
         implementation(libs.bundles.test.impl)
+        implementation(projects.data.db.test)
         implementation(libs.kotlinx.serialization.json)
       }
     }

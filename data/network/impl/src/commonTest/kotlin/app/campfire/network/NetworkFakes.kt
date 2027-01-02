@@ -41,6 +41,9 @@ internal class FakeAccountManager : AccountManager {
   var extraHeaders: Map<String, String>? = null
   var invalidatedUser: User? = null
 
+  /** Thrown by token reads and writes, like a keychain that is locked. */
+  var storageFailure: Exception? = null
+
   override suspend fun addAccount(
     serverUrl: String,
     accessToken: String,
@@ -61,9 +64,13 @@ internal class FakeAccountManager : AccountManager {
 
   override suspend fun logout(server: Server) = Unit
 
-  override suspend fun getToken(userId: UserId): AbsToken? = tokens[userId]
+  override suspend fun getToken(userId: UserId): AbsToken? {
+    storageFailure?.let { throw it }
+    return tokens[userId]
+  }
 
   override suspend fun updateToken(userId: UserId, newToken: AbsToken) {
+    storageFailure?.let { throw it }
     tokens[userId] = newToken
   }
 

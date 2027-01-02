@@ -36,6 +36,11 @@ tools/screenshots/run.py --class phone
 # screen recordings (`record start|stop`) land in the run's captures dir, printed by `status`/`down`.
 tools/testbed/testbed.py up
 
+# Put the class names back in a diagnostic report exported from a release build (Settings → Help
+# & feedback): fetches that release's R8 mapping (campfire-<flavor>-r8-mapping.zip, attached by
+# release.yml) and writes a retraced copy beside the zip. Alphas keep no mapping; pass `--mapping`.
+scripts/retrace campfire-report-20261228-143210.zip
+
 # Guided release of `campfire.version` (gradle.properties): baseline profiles (local GMD or
 # emulator.wtf — token from Keychain via `scripts/release set-ew-token`), CHANGELOG.md roll,
 # fastlane changelog (over the 500-char store limit, `claude -p` condenses it in the background
@@ -149,6 +154,7 @@ fun MyUi(state: MyUiState, modifier: Modifier = Modifier) { /* ... */ }
 - Package structure: `app.campfire.[module].[submodule]`
 - Do not add comments to dependency notations in `build.gradle.kts` files or in `gradle/libs.versions.toml` — keep dependency declarations bare. If a dependency exists for a non-obvious reason, explain it in the PR/commit message instead.
 - Do not co-sign commits.
+- Always show short commit hashes as exactly 7 characters (`git rev-parse HEAD | cut -c1-7`), matching GitHub and the in-app version info. Git's own abbreviation (`git log --oneline`, `%h`, `--short`) can be longer in this repo.
 
 ## Changelog
 

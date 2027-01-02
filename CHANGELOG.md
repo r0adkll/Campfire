@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Playback history in a book's menu and on its card, to look back on its listening or jump to a moment while it plays
+- [Android, Desktop] Help & feedback in Settings: turn on diagnostic logs when something goes wrong, export them as a report, and start a bug report with your versions already filled in
 - [iOS] A new look for iOS: Liquid Glass tabs, buttons, mini-player and player controls, swiping back from the edge, AirPlay, layouts that fit the iPhone Duo, and a glass sidebar on iPad
 - [iOS] CarPlay: browse Home, series, authors, playlists, collections and downloads from the car, pick a chapter and change the speed from Now Playing
 - [iOS] Download audiobooks and podcast episodes to listen offline. Downloads carry on while Campfire is in the background, pick up where they left off when interrupted, and can wait for Wi-Fi
@@ -30,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- [Android] Playback at speeds below 1x getting stuck flickering between playing and paused
 - Long server names in the account switcher getting squeezed by the switch account button
 - [Android, iOS] The keyboard capitalizing or autocorrecting the username when signing in
 - The account switcher's retry connection button having no screen reader label or tooltip
@@ -39,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [Desktop] Marking the book you're listening to as finished stopping playback instead of moving on to the next book in your queue
 - The player showing stale playback state after playback stopped
 - [iOS] Servers using plain HTTP with a host name failing to connect
+- [iOS] Being signed out after about an hour of listening with the phone locked
+- Listening progress the server hadn't received yet being lost after signing back in
+- Being signed out when an access proxy or firewall in front of the server rejects a request
 - [iOS] Opening the app stopping audio playing in other apps
 - [iOS] Crash when a book reached its next audio file while the phone was locked
 - A podcast's playback history in the player showing, jumping to, and clearing every episode's events instead of the playing episode's
